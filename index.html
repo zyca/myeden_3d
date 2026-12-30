@@ -3,17 +3,130 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>My Eden 3D</title>
+    <title>My Eden 3D — Living Whiterun World</title>
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
-    <div id="instructions">
-      <h1>Click to Play</h1>
-      <p>WASD to Move, SPACE to Jump, MOUSE to Look</p>
-      <p>E to Open/Close Door</p>
-      <p><strong>Builder Mode:</strong> Press 'B' (1:Box, 2:Ball, 3:Tree)</p>
-      <p><strong>AI Command:</strong> Press 'ENTER' to chat with Gemini</p>
+    <div id="canvas-container"></div>
+
+    <!-- Floating 3D-projected Nameplates & Speech Bubbles -->
+    <div id="world-labels"></div>
+    <div id="interact-toast" class="interact-toast hidden"></div>
+
+    <!-- Loading Overlay -->
+    <div id="loading-screen">
+      <div class="loading-card">
+        <div class="spinner"></div>
+        <h2>Awakening Whiterun Hold…</h2>
+        <p id="loading-status">Loading citadel, wilderness landmarks, economy &amp; 5 living minds</p>
+      </div>
     </div>
+
+    <!-- Top Header Bar -->
+    <header id="top-bar" class="hud-element">
+      <div class="brand">
+        <span class="pulse-dot" id="sim-status-dot"></span>
+        <div>
+          <h1>Whiterun — Living Digital Beings</h1>
+          <div class="clock-row">
+            <span id="clock-display">Day 1 · 09:00 · Morning</span>
+            <input id="time-slider" type="range" min="0" max="23.95" step="0.05" value="9.0" title="Scrub Time of Day" />
+          </div>
+        </div>
+      </div>
+      <div class="camera-pills" id="camera-pills"></div>
+      <button id="btn-toggle-hud" class="ghost-btn" title="Hide HUD (H)">Hide HUD</button>
+    </header>
+
+    <!-- Left Panel: Compact 5-Townsfolk Live Roster -->
+    <aside id="roster-panel" class="side-panel left hud-element">
+      <div class="section-title">
+        <span>CITIZENS OF WHITERUN</span>
+        <span class="hint-tag">Click to inspect</span>
+      </div>
+      <div id="roster-list" class="roster-list"></div>
+      <div class="world-tip">
+        <strong>Explore &amp; Interact:</strong> Click any being, door, brazier, or Noticeboard. Drag to orbit, scroll to zoom. Memories &amp; gold persist across runs.
+      </div>
+    </aside>
+
+    <!-- Right Panel: Cognitive, Memory, Dream, DMN & Economy Inspector -->
+    <aside id="inspector-panel" class="side-panel right hud-element">
+      <div class="inspector-header">
+        <div>
+          <span class="selected-name" id="insp-name">Ulfrik</span>
+          <span class="selected-role" id="insp-role">Master Blacksmith</span>
+        </div>
+        <span class="mind-state-pill" id="insp-mind-state">⚙ Subconscious</span>
+      </div>
+
+      <div class="eyecam-box">
+        <img id="insp-eyecam" alt="Selected being eye view" />
+        <div class="eyecam-label" id="insp-eyecam-label">EYE-CAM · ULFRIK</div>
+        <div class="purse-pill" id="insp-purse">🪙 48g</div>
+      </div>
+
+      <!-- 5 Biological & Exploration Drives -->
+      <div class="drives-grid">
+        <div class="drive-row"><span>Hunger</span><div class="bar"><div id="bar-hunger" class="fill hunger"></div></div><span id="val-hunger">20</span></div>
+        <div class="drive-row"><span>Sleep</span><div class="bar"><div id="bar-sleep" class="fill sleep"></div></div><span id="val-sleep">15</span></div>
+        <div class="drive-row"><span>Duty</span><div class="bar"><div id="bar-duty" class="fill duty"></div></div><span id="val-duty">60</span></div>
+        <div class="drive-row"><span>Social</span><div class="bar"><div id="bar-social" class="fill social"></div></div><span id="val-social">25</span></div>
+        <div class="drive-row full"><span>Wanderlust / Curiosity</span><div class="bar"><div id="bar-curiosity" class="fill curiosity"></div></div><span id="val-curiosity">30</span></div>
+      </div>
+
+      <!-- 2-Level Goal Stack -->
+      <div class="goal-box">
+        <div class="goal-label">ACTIVE GOAL STACK</div>
+        <div class="goal-primary" id="insp-goal-primary">—</div>
+        <div class="goal-step" id="insp-goal-step">Subconscious: Idle</div>
+        <div class="goal-interrupt hidden" id="insp-goal-interrupt"></div>
+      </div>
+
+      <!-- 5 Cognitive & World Tabs -->
+      <div class="tab-bar">
+        <button class="tab-btn active" data-tab="thoughts">Stream</button>
+        <button class="tab-btn" data-tab="dmn">DMN/Dreams</button>
+        <button class="tab-btn" data-tab="life">Life</button>
+        <button class="tab-btn" data-tab="economy">Economy</button>
+        <button class="tab-btn" data-tab="board">Board</button>
+      </div>
+
+      <div class="tab-content" id="tab-thoughts"></div>
+      <div class="tab-content hidden" id="tab-dmn"></div>
+      <div class="tab-content hidden" id="tab-life"></div>
+      <div class="tab-content hidden" id="tab-economy"></div>
+      <div class="tab-content hidden" id="tab-board">
+        <form id="note-form" class="note-form">
+          <input id="note-input" type="text" placeholder="Pin a note to the Market Noticeboard…" maxlength="120" />
+          <button type="submit" class="secondary-btn">Pin</button>
+        </form>
+        <div id="board-notes-list" class="notes-list"></div>
+      </div>
+    </aside>
+
+    <!-- Bottom Director Controls -->
+    <footer id="director-bar" class="hud-element">
+      <div class="director-controls">
+        <button id="btn-play-pause" class="primary-btn">▶ Start Living World</button>
+        <button id="btn-wake-selected" class="secondary-btn" title="Trigger Conscious Mind (Vision + Goal)">⚡ Conscious</button>
+        <button id="btn-trigger-dmn" class="secondary-btn" title="Trigger Default Mode Network rumination">🧠 DMN</button>
+        <button id="btn-trigger-dream" class="secondary-btn" title="Trigger REM Sleep Dream & Memory Consolidation">💤 Dream</button>
+        <button id="btn-reset" class="ghost-btn" title="Reset world state & memories">↺ Reset</button>
+      </div>
+      <form id="event-form" class="event-form">
+        <input
+          id="event-input"
+          type="text"
+          placeholder="Whisper a world event into Whiterun (e.g. 'Snow begins falling over the Standing Stones')…"
+          autocomplete="off"
+        />
+        <button type="submit" class="secondary-btn">Whisper</button>
+      </form>
+    </footer>
+
+    <button id="btn-show-hud" class="floating-show-hud hidden">Show HUD (H)</button>
+
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

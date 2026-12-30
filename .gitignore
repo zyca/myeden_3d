@@ -22,3 +22,11 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Blender backup files & Python cache
+*.blend1
+__pycache__/
+*.pyc
+
+# Local runtime simulation state
+data/whiterun_state.json
