@@ -1,13 +1,16 @@
 """
-Whiterun-Inspired 3-Tier Nordic Citadel & Tundra Valley — Blender 5.3 Generator (Phase 1)
-Builds a rich, explorable medieval Nordic hill-town surrounded by golden tundra plains,
-a winding mountain stream, outer farmstead/windmill, watchtower, pine forests, and snow-capped peaks:
-  - Tier 1 (Z=3.0m): Fortified City Gate, Cobblestone Market Square, 3 Cloth Stalls, Stone Well,
-                     Noticeboard, Glowing Blacksmith Forge, Tavern & Firepit, 4 Nordic Cottages
-  - Tier 2 (Z=7.2m): Great Blossoming Sacred Tree Plaza, Reflecting Basin, Curved Stone Seating,
-                     Upturned-Ship Mead Hall, Scholar's Sanctuary
-  - Tier 3 (Z=11.8m): Grand Stone Bridge & Braziers, Monumental Hilltop Jarl's Keep, Panoramic Overlook
-  - Cleanly organized Collections + 5 Cinematic Cameras for direct inspection in Blender
+Whiterun-Inspired Expanded 3-Tier Nordic Citadel & Tundra Valley — Blender 5.3 Generator
+Clean, mathematically verified architecture with ZERO house overlaps and ZERO platform jumps:
+  - Expanded Fortified Citadel (~64m wide x 86m long) with stepped curtain walls & corner bastions
+  - Seamless stone approach ramp & flush recessed stairways between every tier (no wall clipping!)
+  - Tier 1 (Z=3.0m, Y in [-14..14]): Wide Cobblestone Market Square (4 stalls, stone well, noticeboard),
+      Blacksmith Forge & Ulfrik's Cottage, 2-Story Bannered Tavern & Firepit, Astrid's Cottage,
+      Alden's Guard Cottage, and NEW walkable Whiterun Hearth Bakery (glowing bread oven & counter!)
+  - Tier 2 (Z=7.2m, Y in [21..41]): Great Blossoming Sacred Tree Plaza, Reflecting Pool, Companions
+      Mead Hall & Training Yard, Soren's Scholar Sanctuary, and NEW walkable Temple of the Blossoming Grove!
+  - Tier 3 (Z=11.8m, Y in [48..69]): Panoramic Overlook Balcony & Monumental Jarl's Keep
+  - Outer Valley: NEW Whiterun Stables (outside gate), Stream Bridge, Fishing Pier, Campfire,
+      Windmill & Wheat Fields, Standing Stones, East Valley Sawmill, Woods Camp & Highland Cliff Vista
 """
 
 import bpy
@@ -26,7 +29,7 @@ os.makedirs(PREVIEW_DIR, exist_ok=True)
 
 
 # ---------------------------------------------------------------------------
-# Exact Terrain & Citadel Elevation Function (Guarantees Zero Floating Objects!)
+# Exact Terrain & Citadel Elevation Function (Synchronized with Expanded Tiers!)
 # ---------------------------------------------------------------------------
 def smoothstep(edge0, edge1, x):
     t = max(0.0, min(1.0, (x - edge0) / max(1e-6, edge1 - edge0)))
@@ -34,74 +37,78 @@ def smoothstep(edge0, edge1, x):
 
 
 def stream_center_y(x):
-    return -35.0 + 3.2 * math.sin(x * 0.065)
+    return -38.0 + 3.0 * math.sin(x * 0.06)
 
 
 def get_terrain_z(x, y):
-    """Deterministic heightfield for the tundra valley, hill terraces, stream, and distant alpine peaks."""
-    # Base gentle rolling tundra plains
+    """Deterministic heightfield cleanly matched to the expanded 3-tier citadel & valley."""
     tundra = (
-        0.55 * math.sin(x * 0.045) * math.cos(y * 0.04)
-        + 0.35 * math.cos((x + y) * 0.08)
-        + 0.18 * math.sin(x * 0.13 - y * 0.09)
+        0.52 * math.sin(x * 0.042) * math.cos(y * 0.038)
+        + 0.30 * math.cos((x + y) * 0.075)
+        + 0.14 * math.sin(x * 0.12 - y * 0.085)
     )
 
-    # Carve gentle mountain stream across the southern valley (Y ~ -35)
+    # Carve gentle mountain stream across the southern valley (Y ~ -38)
     sy = stream_center_y(x)
     dist_stream = abs(y - sy)
     stream_dip = -1.65 * (1.0 - smoothstep(1.8, 6.2, dist_stream))
     z = tundra + stream_dip
 
-    # Flatten approach road slightly south of the gate (X ~ 0, Y in [-62, -12])
-    road_x = 2.8 * math.sin((y + 12.0) * 0.06) if y < -12.0 else 0.0
-    road_w = 1.0 - smoothstep(2.5, 6.0, abs(x - road_x))
-    if y < -12.0 and y > -68.0 and dist_stream > 3.5:
-        z = z * (1.0 - 0.55 * road_w) + 0.15 * road_w
+    # Flatten approach road slightly south of the gate (Y in [-66, -14])
+    road_x = 2.6 * math.sin((y + 14.0) * 0.06) if y < -14.0 else 0.0
+    road_w = 1.0 - smoothstep(2.8, 6.5, abs(x - road_x))
+    if -70.0 < y < -14.0 and dist_stream > 3.5:
+        z = z * (1.0 - 0.55 * road_w) + 0.18 * road_w
 
-    # Rise gently up the citadel hill!
-    # Citadel footprint sits roughly within an ellipse centered at (0, 21), rx=26, ry=35
-    dx_hill = x / 25.0
-    dy_hill = (y - 21.0) / 36.0
+    # Flatten stables yard outside southwest gate (-16, -23)
+    d_stables = math.hypot(x + 16.0, y + 23.0)
+    if d_stables < 10.0:
+        sb = 1.0 - smoothstep(5.0, 10.0, d_stables)
+        z = z * (1.0 - sb) + 0.55 * sb
+
+    # Expanded Citadel Hilltop Ellipse: centered at (0, 27), rx=35, ry=47
+    dx_hill = x / 35.0
+    dy_hill = (y - 27.0) / 47.0
     r_hill = math.sqrt(dx_hill * dx_hill + dy_hill * dy_hill)
 
     if r_hill < 1.55:
-        # Smooth ramp from tundra up to the 3 terraced city elevations:
-        # Tier 1: Y in [-12..11] -> Z = 3.0
-        # Tier 2: Y in [16..31]  -> Z = 7.2
-        # Tier 3: Y in [37..55]  -> Z = 11.8
-        t12 = smoothstep(10.5, 16.5, y)
-        t23 = smoothstep(31.0, 37.5, y)
-        city_z = 3.0 + 4.2 * t12 + 4.6 * t23
+        # Exact 3-tier elevation curve matching our flush stone decks & stairways:
+        # Tier 1: Y in [-14..14] -> Z = 3.0 (terrain sits slightly below plaza Z=2.75 so stone stays crisp)
+        # Stair 1: Y in [14..21] -> Z = 3.0 -> 7.2
+        # Tier 2: Y in [21..41] -> Z = 7.2
+        # Stair 2: Y in [41..48] -> Z = 7.2 -> 11.8
+        # Tier 3: Y in [48..69] -> Z = 11.8
+        t12 = smoothstep(14.2, 20.8, y)
+        t23 = smoothstep(41.2, 47.8, y)
+        city_z = 2.75 + 4.2 * t12 + 4.6 * t23
 
-        # Blend smoothly from city_z inside walls -> tundra outside walls
-        hill_blend = 1.0 - smoothstep(0.86, 1.48, r_hill)
-        # Keep southern approach ramp right in front of the gate (Y in [-26..-11], |X| < 7) smooth!
-        if y < -10.0 and abs(x) < 9.0:
-            ramp_t = smoothstep(-28.0, -11.5, y)
-            gate_blend = (1.0 - smoothstep(3.5, 9.0, abs(x))) * ramp_t
+        hill_blend = 1.0 - smoothstep(0.84, 1.48, r_hill)
+
+        # Smooth entry ramp right in front of the main city gate (Y in [-28..-14], |X| < 8)
+        if y < -13.0 and abs(x) < 10.0:
+            ramp_t = smoothstep(-28.0, -14.0, y)
+            gate_blend = (1.0 - smoothstep(3.8, 10.0, abs(x))) * ramp_t
             hill_blend = max(hill_blend, gate_blend)
-            city_z = 0.25 + 2.75 * ramp_t
+            city_z = 0.28 + 2.68 * ramp_t
+
         z = z * (1.0 - hill_blend) + city_z * hill_blend
 
-    # Dramatic Distant Alpine Mountain Ring (North, Northeast, Northwest & Far West/East!)
-    # Keeps southern foreground open while framing the citadel with iconic snowy peaks!
+    # Dramatic Distant Alpine Mountain Ring framing the northern, western, and eastern horizons
     mtn = 0.0
     peaks = [
-        # (px, py, radius, height, sharpness)
-        (-68.0, 108.0, 52.0, 54.0, 1.65),
-        (-16.0, 128.0, 56.0, 74.0, 1.80),   # Towering central-north peak (Throat of the World vibe!)
-        (42.0, 114.0, 52.0, 62.0, 1.70),
-        (92.0, 78.0, 48.0, 48.0, 1.60),
-        (-95.0, 58.0, 46.0, 42.0, 1.55),
-        (104.0, 12.0, 44.0, 32.0, 1.50),
-        (-102.0, -4.0, 42.0, 26.0, 1.50),
-        (14.0, 96.0, 34.0, 36.0, 1.60),
-        (-42.0, 88.0, 32.0, 32.0, 1.60),
+        (-74.0, 122.0, 56.0, 58.0, 1.65),
+        (-16.0, 142.0, 62.0, 78.0, 1.80),
+        (46.0, 128.0, 56.0, 66.0, 1.70),
+        (100.0, 86.0, 50.0, 50.0, 1.60),
+        (-102.0, 66.0, 48.0, 44.0, 1.55),
+        (112.0, 16.0, 46.0, 34.0, 1.50),
+        (-110.0, -4.0, 44.0, 28.0, 1.50),
+        (16.0, 110.0, 36.0, 38.0, 1.60),
+        (-46.0, 102.0, 34.0, 34.0, 1.60),
     ]
     for px, py, rad, h, sh in peaks:
         d = math.hypot(x - px, y - py)
         if d < rad:
-            # Multi-octave craggy Skyrim alpine ridge modulation!
             ang = math.atan2(y - py, x - px)
             ridge = (
                 1.0
@@ -113,7 +120,16 @@ def get_terrain_z(x, y):
             falloff = max(0.0, 1.0 - (d / rad)) ** sh
             mtn = max(mtn, h * falloff * ridge)
 
-    return z + mtn
+    z = z + mtn
+
+    # Carve a natural, solid flat-topped Dragon Lair summit plateau into Peak (16.0, 110.0)!
+    # Guarantees 100% physically continuous terrain under the sanctuary with zero floating overhangs.
+    d_lair = math.hypot(x - 16.0, y - 110.0)
+    if d_lair < 24.0:
+        lair_blend = 1.0 - smoothstep(10.5, 24.0, d_lair)
+        z = z * (1.0 - lair_blend) + 31.0 * lair_blend
+
+    return z
 
 
 # ---------------------------------------------------------------------------
@@ -216,7 +232,7 @@ def create_uv_sphere(name, radius, location, col, mat=None, scale=(1, 1, 1),
 
 def create_pitched_roof(name, width, length, ridge_h, eave_overhang, location, col, mat,
                         rotation=(0, 0, 0), parent=None):
-    """Classic steep Nordic pitched roof with eaves."""
+    """Classic steep Nordic pitched roof with crisp eaves."""
     mesh = bpy.data.meshes.new(name)
     bm = bmesh.new()
     hw = width * 0.5 + eave_overhang
@@ -225,8 +241,8 @@ def create_pitched_roof(name, width, length, ridge_h, eave_overhang, location, c
     v1 = bm.verts.new((hw, -hl, 0.0))
     v2 = bm.verts.new((hw, hl, 0.0))
     v3 = bm.verts.new((-hw, hl, 0.0))
-    vr0 = bm.verts.new((0.0, -hl - 0.25, ridge_h))  # Slight Nordic prow overhang!
-    vr1 = bm.verts.new((0.0, hl + 0.25, ridge_h))
+    vr0 = bm.verts.new((0.0, -hl - 0.22, ridge_h))
+    vr1 = bm.verts.new((0.0, hl + 0.22, ridge_h))
     bm.faces.new((v0, v3, vr1, vr0))
     bm.faces.new((v1, vr0, vr1, v2))
     bm.faces.new((v0, vr0, v1))
@@ -276,13 +292,12 @@ def make_wall_uv_vec(nt, tc_node):
 def build_materials():
     mats = {}
 
-    # 1. Elevation-Driven Skyrim Tundra + Mountain Rock + Snow-Cap Terrain Shader!
+    # 1. Elevation-Driven Skyrim Tundra + Mountain Rock + Snow-Cap Terrain Shader
     mat, nt, bsdf, _ = new_mat("Mat_WhiterunTerrain")
     geom = nt.nodes.new("ShaderNodeNewGeometry")
     sep_pos = nt.nodes.new("ShaderNodeSeparateXYZ")
     nt.links.new(geom.outputs["Position"], sep_pos.inputs["Vector"])
 
-    # Noise for organic golden tundra patches & snow line variation
     noise_big = nt.nodes.new("ShaderNodeTexNoise")
     noise_big.inputs["Scale"].default_value = 0.06
     noise_big.inputs["Detail"].default_value = 8.0
@@ -294,7 +309,6 @@ def build_materials():
     noise_detail.inputs["Detail"].default_value = 10.0
     nt.links.new(geom.outputs["Position"], noise_detail.inputs["Vector"])
 
-    # Perturb height Z slightly with noise so snowline & rocky slopes look totally natural!
     n_scale = nt.nodes.new("ShaderNodeMath")
     n_scale.operation = 'MULTIPLY'
     n_scale.inputs[1].default_value = 6.5
@@ -305,31 +319,27 @@ def build_materials():
     nt.links.new(sep_pos.outputs["Z"], z_noisy.inputs[0])
     nt.links.new(n_scale.outputs["Value"], z_noisy.inputs[1])
 
-    # Map Z from -1..58 into 0..1 so mountain slopes show dramatic dark slate rock before snowcaps!
     z_map = nt.nodes.new("ShaderNodeMapRange")
     z_map.inputs["From Min"].default_value = -1.0
     z_map.inputs["From Max"].default_value = 56.0
     nt.links.new(z_noisy.outputs["Value"], z_map.inputs["Value"])
 
-    # Multi-stop Whiterun Biome Color Ramp:
-    # Low riverbank moss -> Rich golden-amber Whiterun tundra -> Dark rocky foothills -> Slate granite cliffs -> Snow peaks!
     ramp = nt.nodes.new("ShaderNodeValToRGB")
     cr = ramp.color_ramp
     cr.elements[0].position = 0.0
-    cr.elements[0].color = (0.07, 0.11, 0.04, 1.0)    # Damp streambank moss
+    cr.elements[0].color = (0.07, 0.11, 0.04, 1.0)
     cr.elements[1].position = 0.06
-    cr.elements[1].color = (0.28, 0.21, 0.065, 1.0)   # Rich Whiterun golden-ochre tundra!
+    cr.elements[1].color = (0.28, 0.21, 0.065, 1.0)
     e2 = cr.elements.new(0.18)
-    e2.color = (0.17, 0.16, 0.075, 1.0)               # Highland scrub grass
+    e2.color = (0.17, 0.16, 0.075, 1.0)
     e3 = cr.elements.new(0.32)
-    e3.color = (0.09, 0.10, 0.12, 1.0)                # Dark dramatic Nordic mountain granite!
+    e3.color = (0.09, 0.10, 0.12, 1.0)
     e4 = cr.elements.new(0.56)
-    e4.color = (0.18, 0.20, 0.23, 1.0)                # Upper rocky crags
+    e4.color = (0.18, 0.20, 0.23, 1.0)
     e5 = cr.elements.new(0.72)
-    e5.color = (0.76, 0.81, 0.88, 1.0)                # Crisp alpine snowcaps!
+    e5.color = (0.76, 0.81, 0.88, 1.0)
     nt.links.new(z_map.outputs["Result"], ramp.inputs["Fac"])
 
-    # Mix fine ground detail variation
     mix_d = nt.nodes.new("ShaderNodeMix")
     mix_d.data_type = 'RGBA'
     mix_d.blend_type = 'MULTIPLY'
@@ -346,7 +356,7 @@ def build_materials():
     nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
     mats["terrain"] = mat
 
-    # 2. Nordic Weathered Stonework (richer weathered dark gray-warm masonry!)
+    # 2. Nordic Weathered Stonework
     mat, nt, bsdf, _ = new_mat("Mat_NordicStone")
     tc = nt.nodes.new("ShaderNodeTexCoord")
     wuv = make_wall_uv_vec(nt, tc)
@@ -359,27 +369,15 @@ def build_materials():
     brick.inputs["Color2"].default_value = (0.12, 0.12, 0.115, 1.0)
     brick.inputs["Mortar"].default_value = (0.055, 0.055, 0.05, 1.0)
     nt.links.new(wuv, brick.inputs["Vector"])
-
-    moss = nt.nodes.new("ShaderNodeTexNoise")
-    moss.inputs["Scale"].default_value = 0.4
-    moss.inputs["Detail"].default_value = 6.0
-    nt.links.new(tc.outputs["Object"], moss.inputs["Vector"])
-    mix = nt.nodes.new("ShaderNodeMix")
-    mix.data_type = 'RGBA'
-    mix.blend_type = 'MULTIPLY'
-    mix.inputs["Factor"].default_value = 0.35
-    nt.links.new(brick.outputs["Color"], mix.inputs["A"])
-    nt.links.new(moss.outputs["Color"], mix.inputs["B"])
-
     bump = nt.nodes.new("ShaderNodeBump")
     bump.inputs["Strength"].default_value = 0.55
     nt.links.new(brick.outputs["Fac"], bump.inputs["Height"])
-    nt.links.new(mix.outputs["Result"], bsdf.inputs["Base Color"])
+    nt.links.new(brick.outputs["Color"], bsdf.inputs["Base Color"])
     bsdf.inputs["Roughness"].default_value = 0.85
     nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
     mats["nordic_stone"] = mat
 
-    # 3. Cobblestone City Streets & Terraces (rich worn charcoal-brown cobbles)
+    # 3. Cobblestone City Streets & Terraces
     mat, nt, bsdf, _ = new_mat("Mat_Cobblestone")
     tc = nt.nodes.new("ShaderNodeTexCoord")
     brick = nt.nodes.new("ShaderNodeTexBrick")
@@ -401,84 +399,38 @@ def build_materials():
 
     # 4. Dirt Approach Road
     mat, nt, bsdf, _ = new_mat("Mat_DirtRoad")
-    tc = nt.nodes.new("ShaderNodeTexCoord")
-    noise = nt.nodes.new("ShaderNodeTexNoise")
-    noise.inputs["Scale"].default_value = 3.5
-    noise.inputs["Detail"].default_value = 8.0
-    nt.links.new(tc.outputs["Object"], noise.inputs["Vector"])
-    ramp = nt.nodes.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].color = (0.14, 0.095, 0.05, 1.0)
-    ramp.color_ramp.elements[1].color = (0.24, 0.17, 0.09, 1.0)
-    nt.links.new(noise.outputs["Fac"], ramp.inputs["Fac"])
-    nt.links.new(ramp.outputs["Color"], bsdf.inputs["Base Color"])
+    bsdf.inputs["Base Color"].default_value = (0.20, 0.14, 0.075, 1.0)
     bsdf.inputs["Roughness"].default_value = 0.90
     mats["dirt_road"] = mat
 
-    # 5. Dark Carved Nordic Timber (deep rich oak/pine stain)
+    # 5. Dark Carved Nordic Timber
     mat, nt, bsdf, _ = new_mat("Mat_DarkTimber")
-    tc = nt.nodes.new("ShaderNodeTexCoord")
-    noise = nt.nodes.new("ShaderNodeTexNoise")
-    noise.inputs["Scale"].default_value = 6.0
-    noise.inputs["Distortion"].default_value = 1.6
-    nt.links.new(tc.outputs["Object"], noise.inputs["Vector"])
-    ramp = nt.nodes.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].color = (0.055, 0.032, 0.018, 1.0)
-    ramp.color_ramp.elements[1].color = (0.125, 0.075, 0.040, 1.0)
-    nt.links.new(noise.outputs["Fac"], ramp.inputs["Fac"])
-    nt.links.new(ramp.outputs["Color"], bsdf.inputs["Base Color"])
+    bsdf.inputs["Base Color"].default_value = (0.09, 0.055, 0.028, 1.0)
     bsdf.inputs["Roughness"].default_value = 0.78
-    bump = nt.nodes.new("ShaderNodeBump")
-    bump.inputs["Strength"].default_value = 0.35
-    nt.links.new(noise.outputs["Fac"], bump.inputs["Height"])
-    nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
     mats["dark_timber"] = mat
 
-    # 6. Warm Timber Planks & Thatched / Shingled Roofs
+    # 6. Warm Timber Planks, Thatch, Shingles, Plaster
     mat, nt, bsdf, _ = new_mat("Mat_WarmPlank")
     bsdf.inputs["Base Color"].default_value = (0.22, 0.13, 0.06, 1.0)
     bsdf.inputs["Roughness"].default_value = 0.74
     mats["warm_plank"] = mat
 
     mat, nt, bsdf, _ = new_mat("Mat_ThatchRoof")
-    tc = nt.nodes.new("ShaderNodeTexCoord")
-    noise = nt.nodes.new("ShaderNodeTexNoise")
-    noise.inputs["Scale"].default_value = 14.0
-    noise.inputs["Detail"].default_value = 8.0
-    nt.links.new(tc.outputs["Object"], noise.inputs["Vector"])
-    ramp = nt.nodes.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].color = (0.20, 0.14, 0.065, 1.0)
-    ramp.color_ramp.elements[1].color = (0.34, 0.25, 0.11, 1.0)
-    nt.links.new(noise.outputs["Fac"], ramp.inputs["Fac"])
-    nt.links.new(ramp.outputs["Color"], bsdf.inputs["Base Color"])
+    bsdf.inputs["Base Color"].default_value = (0.28, 0.20, 0.09, 1.0)
     bsdf.inputs["Roughness"].default_value = 0.92
     mats["thatch"] = mat
 
     mat, nt, bsdf, _ = new_mat("Mat_ShingleRoof")
-    tc = nt.nodes.new("ShaderNodeTexCoord")
-    wuv = make_wall_uv_vec(nt, tc)
-    shb = nt.nodes.new("ShaderNodeTexBrick")
-    shb.inputs["Scale"].default_value = 2.6
-    shb.inputs["Brick Width"].default_value = 0.45
-    shb.inputs["Row Height"].default_value = 0.22
-    shb.inputs["Color1"].default_value = (0.065, 0.062, 0.060, 1.0)
-    shb.inputs["Color2"].default_value = (0.095, 0.088, 0.082, 1.0)
-    shb.inputs["Mortar"].default_value = (0.03, 0.03, 0.03, 1.0)
-    nt.links.new(wuv, shb.inputs["Vector"])
-    nt.links.new(shb.outputs["Color"], bsdf.inputs["Base Color"])
+    bsdf.inputs["Base Color"].default_value = (0.08, 0.075, 0.072, 1.0)
     bsdf.inputs["Roughness"].default_value = 0.72
-    bump = nt.nodes.new("ShaderNodeBump")
-    bump.inputs["Strength"].default_value = 0.35
-    nt.links.new(shb.outputs["Fac"], bump.inputs["Height"])
-    nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
     mats["shingle"] = mat
 
-    # Cottage Wattle-and-Daub Cream Plaster
     mat, nt, bsdf, _ = new_mat("Mat_Plaster")
     bsdf.inputs["Base Color"].default_value = (0.46, 0.40, 0.31, 1.0)
     bsdf.inputs["Roughness"].default_value = 0.88
     mats["plaster"] = mat
 
-    # 7. Market Stall Fabrics & Whiterun Horse-Banner Gold/Green/Crimson!
+    # 7. Market Fabrics & Whiterun Banners
     for key, col_v in [
         ("cloth_red", (0.42, 0.07, 0.06, 1.0)),
         ("cloth_gold", (0.58, 0.38, 0.07, 1.0)),
@@ -488,17 +440,15 @@ def build_materials():
         mat, nt, bsdf, _ = new_mat(f"Mat_{key}")
         bsdf.inputs["Base Color"].default_value = col_v
         bsdf.inputs["Roughness"].default_value = 0.84
-        bsdf.inputs["Sheen Weight"].default_value = 0.3
         mats[key] = mat
 
-    # 8. Forge Iron / Anvil / Braziers
+    # 8. Forge Iron, Fire Glow, Warm Windows, Water, Flora, Boulders
     mat, nt, bsdf, _ = new_mat("Mat_Iron")
     bsdf.inputs["Base Color"].default_value = (0.08, 0.085, 0.095, 1.0)
     bsdf.inputs["Metallic"].default_value = 0.88
     bsdf.inputs["Roughness"].default_value = 0.42
     mats["iron"] = mat
 
-    # 9. Glowing Fire / Forge Embers / Warm Cottage Windows
     mat, nt, bsdf, _ = new_mat("Mat_FireGlow")
     bsdf.inputs["Base Color"].default_value = (1.0, 0.48, 0.08, 1.0)
     bsdf.inputs["Emission Color"].default_value = (1.0, 0.42, 0.06, 1.0)
@@ -511,55 +461,26 @@ def build_materials():
     bsdf.inputs["Emission Strength"].default_value = 4.5
     mats["warm_window"] = mat
 
-    # 10. Reflective Mountain Stream & Sacred Tree Pool Water
     mat, nt, bsdf, _ = new_mat("Mat_MountainWater")
     bsdf.inputs["Base Color"].default_value = (0.07, 0.17, 0.22, 1.0)
     bsdf.inputs["Roughness"].default_value = 0.05
-    bsdf.inputs["Specular IOR Level"].default_value = 0.8
-    bsdf.inputs["Coat Weight"].default_value = 0.8
     mats["water"] = mat
 
-    # 11. Flora: Rich Deep Nordic Spruce Green, Dark Gnarled Bark, & Sacred Pink-Ivory Blossoms!
     mat, nt, bsdf, _ = new_mat("Mat_PineFoliage")
     bsdf.inputs["Base Color"].default_value = (0.04, 0.11, 0.045, 1.0)
     bsdf.inputs["Roughness"].default_value = 0.78
-    bsdf.inputs["Subsurface Weight"].default_value = 0.12
     mats["pine"] = mat
 
     mat, nt, bsdf, _ = new_mat("Mat_Bark")
-    tc = nt.nodes.new("ShaderNodeTexCoord")
-    noise = nt.nodes.new("ShaderNodeTexNoise")
-    noise.inputs["Scale"].default_value = 9.0
-    noise.inputs["Detail"].default_value = 10.0
-    nt.links.new(tc.outputs["Object"], noise.inputs["Vector"])
-    ramp = nt.nodes.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].color = (0.05, 0.032, 0.02, 1.0)
-    ramp.color_ramp.elements[1].color = (0.12, 0.08, 0.048, 1.0)
-    nt.links.new(noise.outputs["Fac"], ramp.inputs["Fac"])
-    nt.links.new(ramp.outputs["Color"], bsdf.inputs["Base Color"])
+    bsdf.inputs["Base Color"].default_value = (0.09, 0.058, 0.032, 1.0)
     bsdf.inputs["Roughness"].default_value = 0.92
-    bump = nt.nodes.new("ShaderNodeBump")
-    bump.inputs["Strength"].default_value = 0.5
-    nt.links.new(noise.outputs["Fac"], bump.inputs["Height"])
-    nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
     mats["bark"] = mat
 
     mat, nt, bsdf, _ = new_mat("Mat_SacredBlossom")
-    tc = nt.nodes.new("ShaderNodeTexCoord")
-    noise = nt.nodes.new("ShaderNodeTexNoise")
-    noise.inputs["Scale"].default_value = 2.5
-    nt.links.new(tc.outputs["Object"], noise.inputs["Vector"])
-    ramp = nt.nodes.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].color = (0.68, 0.22, 0.36, 1.0)  # Rich sakura rose
-    ramp.color_ramp.elements[1].color = (0.96, 0.68, 0.76, 1.0)  # Luminous pink petal glow!
-    nt.links.new(noise.outputs["Fac"], ramp.inputs["Fac"])
-    nt.links.new(ramp.outputs["Color"], bsdf.inputs["Base Color"])
+    bsdf.inputs["Base Color"].default_value = (0.90, 0.56, 0.66, 1.0)
     bsdf.inputs["Roughness"].default_value = 0.52
-    bsdf.inputs["Subsurface Weight"].default_value = 0.38
-    bsdf.inputs["Subsurface Scale"].default_value = 0.08
     mats["sacred_blossom"] = mat
 
-    # Rock Outcrops
     mat, nt, bsdf, _ = new_mat("Mat_Boulder")
     bsdf.inputs["Base Color"].default_value = (0.13, 0.135, 0.14, 1.0)
     bsdf.inputs["Roughness"].default_value = 0.88
@@ -569,19 +490,19 @@ def build_materials():
 
 
 # ---------------------------------------------------------------------------
-# 1. Surrounding Tundra Valley, Alpine Peaks, Mountain Stream & Approach Road
+# 1. Surrounding Tundra Valley, Stables, Alpine Peaks & Outer Landmarks
 # ---------------------------------------------------------------------------
 def build_landscape(col, mats):
-    # High-res terrain mesh covering X in [-130, 130], Y in [-90, 145]
+    # High-res terrain mesh covering X in [-138, 138], Y in [-92, 160]
     mesh = bpy.data.meshes.new("Whiterun_Valley_Terrain")
     bm = bmesh.new()
-    nx, ny = 120, 115
+    nx, ny = 128, 124
     grid = []
     for iy in range(ny + 1):
-        y = -90.0 + (235.0 * iy / ny)
+        y = -92.0 + (252.0 * iy / ny)
         row = []
         for ix in range(nx + 1):
-            x = -130.0 + (260.0 * ix / nx)
+            x = -138.0 + (276.0 * ix / nx)
             z = get_terrain_z(x, y)
             row.append(bm.verts.new((x, y, z)))
         grid.append(row)
@@ -595,13 +516,13 @@ def build_landscape(col, mats):
     terr.data.materials.append(mats["terrain"])
     set_smooth(terr)
 
-    # Mountain Stream Water Plane sitting cleanly inside the carved riverbed!
+    # Mountain Stream Water Plane
     water_mesh = bpy.data.meshes.new("Mountain_Stream_Water")
     wbm = bmesh.new()
-    wnx = 50
+    wnx = 54
     v_south, v_north = [], []
     for i in range(wnx + 1):
-        x = -90.0 + 180.0 * i / wnx
+        x = -96.0 + 192.0 * i / wnx
         cy = stream_center_y(x)
         v_south.append(wbm.verts.new((x, cy - 5.2, -0.42)))
         v_north.append(wbm.verts.new((x, cy + 5.2, -0.42)))
@@ -614,18 +535,17 @@ def build_landscape(col, mats):
     water_obj.data.materials.append(mats["water"])
     set_smooth(water_obj)
 
-    # Winding Dirt Approach Road ribbon climbing from Y=-64 across the stream bridge up to City Gate (Y=-12)
+    # Winding Dirt Approach Road climbing smoothly from Y=-66 across the stream bridge to the Stone Gate Ramp (Y=-24)
     road_mesh = bpy.data.meshes.new("Approach_Dirt_Road")
     rbm = bmesh.new()
     steps = 36
     v_left, v_right = [], []
     for i in range(steps + 1):
-        y = -64.0 + 52.0 * i / steps
-        cx = 2.8 * math.sin((y + 12.0) * 0.06)
-        hw = 2.2
+        y = -66.0 + 43.0 * i / steps
+        cx = 2.6 * math.sin((y + 14.0) * 0.06)
+        hw = 2.4
         zl = get_terrain_z(cx - hw, y) + 0.08
         zr = get_terrain_z(cx + hw, y) + 0.08
-        # Lift gently over the stone bridge at stream crossing
         if abs(y - stream_center_y(cx)) < 4.5:
             zl = max(zl, 0.52)
             zr = max(zr, 0.52)
@@ -640,24 +560,43 @@ def build_landscape(col, mats):
     road_obj.data.materials.append(mats["dirt_road"])
     set_smooth(road_obj)
 
-    # Arched Stone Stream Bridge at Y = stream_center_y(cx) ~ -35.0
-    bx = 2.8 * math.sin((-35.0 + 12.0) * 0.06)
+    # Seamless Paved Stone Entry Ramp climbing from Approach Road (Y=-24, Z=0.72) straight into Main Gate (Y=-14, Z=3.0)!
+    build_staircase("Gate_Entry_Ramp", 0.0, -23.8, -14.0, 0.72, 3.0, 5.4, 18, col, mats, add_walls=True)
+
+    # Arched Stone Stream Bridge at Y = stream_center_y(bx) ~ -38
+    bx = 2.6 * math.sin((-38.0 + 14.0) * 0.06)
     by = stream_center_y(bx)
-    create_box("StreamBridge_Deck", (5.2, 8.6, 0.45), (bx, by, 0.42), col, mats["nordic_stone"], bevel=0.04)
-    for sx in (-2.4, 2.4):
-        create_box(f"StreamBridge_Wall_{sx}", (0.45, 8.6, 1.05), (bx + sx, by, 1.05), col, mats["nordic_stone"], bevel=0.03)
-        for py in (-3.8, 0.0, 3.8):
+    create_box("StreamBridge_Deck", (5.4, 8.8, 0.45), (bx, by, 0.42), col, mats["nordic_stone"], bevel=0.04)
+    for sx in (-2.5, 2.5):
+        create_box(f"StreamBridge_Wall_{sx}", (0.45, 8.8, 1.05), (bx + sx, by, 1.05), col, mats["nordic_stone"], bevel=0.03)
+        for py in (-3.9, 0.0, 3.9):
             create_box(f"StreamBridge_Post_{sx}_{py}", (0.65, 0.65, 1.35), (bx + sx, by + py, 1.18), col, mats["nordic_stone"], bevel=0.03)
 
-    # Outer Tundra Farmstead & Wooden Windmill (West Meadow: X=-26, Y=-42)
-    fx, fy = -26.0, -42.0
+    # NEW LANDMARK: WHITERUN STABLES (Outside Southwest Gate: X=-16, Y=-23)
+    stx, sty = -16.0, -23.0
+    stz = get_terrain_z(stx, sty)
+    create_box("Stables_Floor", (9.2, 6.2, 0.30), (stx, sty, stz + 0.06), col, mats["dirt_road"])
+    create_box("Stables_BackWall", (8.8, 0.25, 3.0), (stx, sty + 2.8, stz + 1.55), col, mats["dark_timber"])
+    for spx in (-4.2, -1.4, 1.4, 4.2):
+        create_box(f"Stables_PostF_{spx}", (0.22, 0.22, 3.0), (stx + spx, sty - 2.6, stz + 1.55), col, mats["dark_timber"])
+        if abs(spx) < 4.0:
+            # Interior stall dividers
+            create_box(f"Stables_Divider_{spx}", (0.16, 4.2, 1.35), (stx + spx, sty + 0.6, stz + 0.72), col, mats["warm_plank"])
+    create_pitched_roof("Stables_Roof", 9.0, 6.0, 2.2, 0.55, (stx, sty, stz + 3.0), col, mats["thatch"])
+    create_box("Stables_Trough", (2.6, 0.75, 0.65), (stx + 5.6, sty - 1.2, stz + 0.35), col, mats["dark_timber"])
+    create_box("Stables_TroughWater", (2.3, 0.52, 0.08), (stx + 5.6, sty - 1.2, stz + 0.64), col, mats["water"])
+    for hi, (hx, hy) in enumerate([(stx - 2.8, sty + 1.4), (stx + 0.0, sty + 1.4), (stx + 2.8, sty + 1.4)]):
+        create_box(f"Stables_HayBale_{hi}", (1.1, 0.75, 0.68), (hx, hy, stz + 0.42), col, mats["thatch"])
+    build_brazier("Brazier_Stables", (stx + 5.4, sty - 3.0, stz + 0.05), col, mats, add_light=True, energy=220.0)
+
+    # Outer Tundra Farmstead & Wooden Windmill (West Meadow: X=-28, Y=-45)
+    fx, fy = -28.0, -45.0
     fz = get_terrain_z(fx, fy)
-    # Windmill tapered stone-and-timber tower + 4 wooden canvas sails!
     create_cylinder("Windmill_Base", 2.8, 2.1, 4.0, (fx, fy, fz + 1.8), col, mats["nordic_stone"], segments=10, smooth=False)
     create_cylinder("Windmill_Upper", 2.1, 1.5, 4.2, (fx, fy, fz + 5.8), col, mats["dark_timber"], segments=10, smooth=False)
     create_cylinder("Windmill_Cap", 1.8, 0.1, 2.2, (fx, fy, fz + 8.9), col, mats["shingle"], segments=10, smooth=False)
     hub_pos = Vector((fx + 1.75, fy - 0.8, fz + 6.8))
-    hub = create_cylinder("Windmill_Hub", 0.32, 0.32, 0.9, hub_pos, col, mats["dark_timber"], rotation=(0, math.pi / 2, -0.45))
+    create_cylinder("Windmill_Hub", 0.32, 0.32, 0.9, hub_pos, col, mats["dark_timber"], rotation=(0, math.pi / 2, -0.45))
     for si in range(4):
         ang = si * math.pi / 2 + 0.35
         sail_root = bpy.data.objects.new(f"Windmill_Sail_{si}", None)
@@ -666,8 +605,7 @@ def build_landscape(col, mats):
         link_obj(sail_root, col)
         create_box(f"SailSpar_{si}", (0.14, 0.14, 5.2), (0.35, 0, 2.6), col, mats["dark_timber"], parent=sail_root)
         create_box(f"SailCloth_{si}", (0.04, 1.15, 3.8), (0.38, 0.55, 3.1), col, mats["cloth_cream"], parent=sail_root)
-    # Farmhouse cottage beside windmill + Golden Wheat Field & Haystacks!
-    build_nordic_cottage("Outer_Farmhouse", (fx + 7.8, fy - 3.5, get_terrain_z(fx + 7.8, fy - 3.5)), math.radians(22), col, mats, scale=0.92, thatch=True,
+    build_nordic_cottage("Outer_Farmhouse", (fx + 8.4, fy - 3.2, get_terrain_z(fx + 8.4, fy - 3.2)), math.radians(22), col, mats, scale=0.92, thatch=True,
                          interior_type="home", door_name="Door_Farmhouse", bed_name="Bed_Farm")
     for wi in range(6):
         wx_p = fx - 5.0 + (wi % 3) * 3.4
@@ -678,7 +616,7 @@ def build_landscape(col, mats):
         hz = get_terrain_z(hx, hy)
         create_cylinder(f"Haystack_{hi}", 1.15, 0.45, 1.35, (hx, hy, hz + 0.62), col, mats["thatch"], segments=10)
 
-    # Mountain Stream Fishing Pier & Riverside Campfire (East of bridge: X=+16, Y~-33)
+    # Mountain Stream Fishing Pier & Riverside Campfire (East of bridge: X=+16)
     px_r = 16.0
     py_r = stream_center_y(px_r)
     create_box("FishingPier_Deck", (2.8, 5.2, 0.22), (px_r, py_r + 1.8, -0.02), col, mats["warm_plank"], bevel=0.02)
@@ -686,15 +624,14 @@ def build_landscape(col, mats):
         for ply in (-0.4, 3.6):
             create_cylinder(f"PierPost_{plx}_{ply}", 0.12, 0.12, 1.8, (px_r + plx, py_r + ply, -0.65), col, mats["dark_timber"])
     create_box("Pier_Crate", (0.75, 0.65, 0.55), (px_r + 0.75, py_r + 3.2, 0.36), col, mats["dark_timber"])
-    # Riverside Campfire & Log Seat
     cfx, cfy = px_r - 2.6, py_r + 6.4
     cfz = get_terrain_z(cfx, cfy)
     create_cylinder("RiverCamp_FireRing", 0.85, 0.92, 0.28, (cfx, cfy, cfz + 0.14), col, mats["nordic_stone"], segments=10, smooth=False)
     create_uv_sphere("RiverCamp_Embers", 0.38, (cfx, cfy, cfz + 0.30), col, mats["fire_glow"], scale=(1.0, 1.0, 0.6))
     create_cylinder("RiverCamp_LogBench", 0.24, 0.24, 2.2, (cfx + 1.7, cfy + 0.4, cfz + 0.22), col, mats["bark"], rotation=(math.pi / 2, 0, 0.3))
 
-    # Ancient Nordic Standing Stones & Ruined Overlook Shrine (West Highland Ridge: X=-44, Y=+8)
-    ssx, ssy = -44.0, 8.0
+    # Ancient Nordic Standing Stones Shrine (West Highland Ridge: X=-50, Y=+12 — well clear of expanded city wall!)
+    ssx, ssy = -50.0, 12.0
     ssz = get_terrain_z(ssx, ssy)
     create_cylinder("StandingStones_Dais", 5.8, 6.2, 0.45, (ssx, ssy, ssz + 0.15), col, mats["nordic_stone"], segments=16, smooth=False)
     create_box("StandingStones_Altar", (1.8, 1.1, 1.05), (ssx, ssy, ssz + 0.82), col, mats["nordic_stone"], bevel=0.04)
@@ -707,8 +644,18 @@ def build_landscape(col, mats):
                    rotation=(0.06 * ((si % 2) * 2 - 1), 0.05, ang + math.pi / 2), bevel=0.06)
     build_brazier("Brazier_StandingStones", (ssx, ssy - 2.2, ssz + 0.38), col, mats, add_light=True, energy=240.0)
 
-    # Eastern Pine Woods Timber Camp & Woodcutter's Clearing (X=+44, Y=+12)
-    wcx, wcy = 44.0, 12.0
+    # East Valley Lumber Sawmill (X=+44, Y=-4 — 14m outside expanded East wall!)
+    smx, smy = 44.0, -4.0
+    smz = get_terrain_z(smx, smy)
+    for spx in (-2.4, 2.4):
+        for spy in (-1.8, 1.8):
+            create_box(f"SawmillPost_{spx}_{spy}", (0.20, 0.20, 3.1), (smx + spx, smy + spy, smz + 1.5), col, mats["dark_timber"])
+    create_box("Sawmill_Roof", (5.6, 4.2, 0.16), (smx, smy, smz + 3.1), col, mats["shingle"], rotation=(0.15, 0, 0))
+    create_box("Sawmill_Bench", (3.4, 0.85, 0.82), (smx, smy, smz + 0.41), col, mats["warm_plank"])
+    create_cylinder("Sawmill_Log", 0.28, 0.28, 3.2, (smx, smy, smz + 1.05), col, mats["bark"], rotation=(0, math.pi / 2, 0))
+
+    # Eastern Pine Woods Timber Camp (X=+50, Y=+16)
+    wcx, wcy = 50.0, 16.0
     wcz = get_terrain_z(wcx, wcy)
     create_box("WoodsCamp_LeanToRoof", (3.6, 2.8, 0.14), (wcx, wcy, wcz + 1.95), col, mats["thatch"], rotation=(0.35, 0, -0.4))
     for lpx in (-1.5, 1.5):
@@ -717,50 +664,54 @@ def build_landscape(col, mats):
     for li in range(3):
         create_cylinder(f"WoodsCamp_Log_{li}", 0.18, 0.18, 1.8, (wcx + 2.4, wcy - 1.5 + li * 0.38, wcz + 0.20), col, mats["bark"], rotation=(0, math.pi / 2, 0.2))
 
-    # Outer Stone Watchtower on Southeast Rocky Knoll (X=+28, Y=-32)
-    wx, wy = 28.0, -32.0
+    # Highland Cliffside Vista Terrace & Lookout Bench (X=+44, Y=+42 — open view of peaks & valley!)
+    cvx, cvy = 44.0, 42.0
+    cvz = get_terrain_z(cvx, cvy)
+    create_box("CliffVista_Deck", (5.8, 4.8, 1.2), (cvx, cvy, cvz - 0.15), col, mats["nordic_stone"], bevel=0.04)
+    create_box("CliffVista_Bench", (2.4, 0.55, 0.48), (cvx, cvy - 0.6, cvz + 0.68), col, mats["dark_timber"], bevel=0.02)
+    build_brazier("Brazier_CliffVista", (cvx + 2.2, cvy + 1.6, cvz + 0.45), col, mats, add_light=True, energy=220.0)
+
+    # Outer Stone Watchtower on Southeast Rocky Knoll (X=+32, Y=-32)
+    wx, wy = 32.0, -32.0
     wz = get_terrain_z(wx, wy)
     create_cylinder("OuterWatchtower_Body", 3.1, 2.6, 11.5, (wx, wy, wz + 5.2), col, mats["nordic_stone"], segments=12, smooth=False)
     create_cylinder("OuterWatchtower_Parapet", 3.0, 3.0, 1.4, (wx, wy, wz + 11.2), col, mats["nordic_stone"], segments=12, smooth=False)
     create_cylinder("OuterWatchtower_Brazier", 0.55, 0.72, 0.9, (wx, wy, wz + 11.9), col, mats["iron"], segments=8)
     create_uv_sphere("OuterWatchtower_Fire", 0.45, (wx, wy, wz + 12.5), col, mats["fire_glow"])
 
-    # Scattered Tundra Boulders & Nordic Pine Forest Clusters!
+    # Scattered Tundra Boulders & Nordic Pine Forests (kept strictly outside the expanded city walls!)
     rng = random.Random(303)
     for bi in range(42):
-        bx = rng.uniform(-78, 78)
-        by = rng.uniform(-68, 62)
-        if abs(bx) < 28 and by > -18 and by < 58:
-            continue  # Keep inside city clear
-        bz = get_terrain_z(bx, by)
+        bx_r = rng.uniform(-88, 88)
+        by_r = rng.uniform(-70, 74)
+        if abs(bx_r) < 37 and -24 < by_r < 76:
+            continue
+        bz = get_terrain_z(bx_r, by_r)
         r = rng.uniform(0.7, 2.2)
-        create_uv_sphere(f"TundraBoulder_{bi}", r, (bx, by, bz + r * 0.25), col, mats["boulder"],
+        create_uv_sphere(f"TundraBoulder_{bi}", r, (bx_r, by_r, bz + r * 0.25), col, mats["boulder"],
                          scale=(rng.uniform(0.8, 1.5), rng.uniform(0.8, 1.5), rng.uniform(0.45, 0.85)),
                          rotation=(0, 0, rng.uniform(0, 6.28)), u_seg=10, v_seg=7)
 
-    # Layered Nordic Spruce / Pine Trees dotting the valley edges & foothills!
     pine_coords = []
-    for _ in range(75):
-        px = rng.uniform(-85, 85)
-        py = rng.uniform(-65, 72)
-        # Keep city center, stream channel, and main camera sightline along road clear!
-        if abs(px) < 27 and py > -20 and py < 58:
+    for _ in range(85):
+        px = rng.uniform(-94, 94)
+        py = rng.uniform(-68, 82)
+        if abs(px) < 36 and -28 < py < 76:
             continue
-        if abs(px) < 10 and py < -15 and py > -65:
+        if abs(px) < 11 and -68 < py < -15:
             continue
         if abs(py - stream_center_y(px)) < 5.5:
             continue
+        if math.hypot(px - cvx, py - cvy) < 8.5 or math.hypot(px - smx, py - smy) < 8.0 or math.hypot(px - ssx, py - ssy) < 10.0:
+            continue
         pine_coords.append((px, py, rng.uniform(6.5, 12.5)))
 
-    # Merge all pines cleanly into 2 lightweight meshes (Trunks + Needles) for blazing viewport & render speed!
     bm_trunks = bmesh.new()
     bm_needles = bmesh.new()
     for px, py, ph in pine_coords:
         pz = get_terrain_z(px, py)
-        # Trunk cone
         res = bmesh.ops.create_cone(bm_trunks, cap_ends=True, segments=7, radius1=ph * 0.038, radius2=ph * 0.01, depth=ph * 0.72)
         bmesh.ops.translate(bm_trunks, vec=(px, py, pz + ph * 0.34), verts=res["verts"])
-        # 4 stacked tiered spruce bough cones
         for ti in range(4):
             t = ti / 3.0
             r_bot = ph * (0.24 - 0.14 * t)
@@ -785,7 +736,7 @@ def build_landscape(col, mats):
 
 
 # ---------------------------------------------------------------------------
-# Reusable Nordic Architecture Modules (Cottages, Stalls, Braziers, Stairways)
+# Reusable Nordic Architecture Modules (Cottages, Bakery, Temple, Tavern, Stairs)
 # ---------------------------------------------------------------------------
 def build_brazier(name, location, col, mats, add_light=True, energy=260.0):
     root = bpy.data.objects.new(name, None)
@@ -809,8 +760,8 @@ def build_brazier(name, location, col, mats, add_light=True, energy=260.0):
 def build_nordic_cottage(name, location, yaw, col, mats, scale=1.0, thatch=True, stories=1,
                          interior_type="home", door_name=None, bed_name=None):
     """
-    Authentic Whiterun timber-framed cottage/tavern with HOLLOW WALKABLE INTERIOR,
-    real open doorway, HINGED SWINGING DOOR (pivot at hinge edge!), beds, tables, hearth & chairs!
+    Walkable Nordic building with hollow interior, real doorway, hinged swinging door,
+    and tailored interiors: 'home' | 'scholar' | 'tavern' | 'bakery' | 'temple'.
     Front doorway faces local -Y.
     """
     root = bpy.data.objects.new(name, None)
@@ -819,43 +770,48 @@ def build_nordic_cottage(name, location, yaw, col, mats, scale=1.0, thatch=True,
     root.scale = Vector((scale, scale, scale))
     link_obj(root, col)
 
-    w, d = (6.4, 8.6) if interior_type == "tavern" else (5.4, 7.0)
+    if interior_type == "tavern":
+        w, d = 6.4, 8.6
+    elif interior_type == "temple":
+        w, d = 5.8, 7.6
+    else:
+        w, d = 5.4, 7.0
     wall_h = 3.1 if stories == 1 else 4.6
-    t = 0.24  # wall thickness
-    floor_z = 0.22  # low easy step-in threshold so townsfolk walk right inside smoothly!
-    door_w = 1.24
-    door_h = 2.15
+    t = 0.24
+    floor_z = 0.22
+    door_w = 1.28
+    door_h = 2.18
 
-    # Low stone foundation slab + warm wooden interior floor!
+    # Foundation plinth & warm wooden floor (or stone floor for temple)
     create_box(f"{name}_Plinth", (w + 0.3, d + 0.3, 0.44), (0, 0, 0.0), col, mats["nordic_stone"], parent=root)
-    create_box(f"{name}_InteriorFloor", (w - 0.1, d - 0.1, 0.08), (0, 0, floor_z), col, mats["warm_plank"], parent=root)
+    floor_mat = mats["nordic_stone"] if interior_type == "temple" else mats["warm_plank"]
+    create_box(f"{name}_InteriorFloor", (w - 0.1, d - 0.1, 0.08), (0, 0, floor_z), col, floor_mat, parent=root)
 
-    # 4 Hollow Exterior/Interior Walls (Front wall at -d/2 has a real open doorway cutout!)
-    # Back wall (+d/2)
-    create_box(f"{name}_WallBack", (w, t, wall_h), (0, d * 0.5 - t * 0.5, floor_z + wall_h * 0.5), col, mats["plaster"], parent=root)
-    # Left (-w/2) & Right (+w/2) walls
-    create_box(f"{name}_WallLeft", (t, d, wall_h), (-w * 0.5 + t * 0.5, 0, floor_z + wall_h * 0.5), col, mats["plaster"], parent=root)
-    create_box(f"{name}_WallRight", (t, d, wall_h), (w * 0.5 - t * 0.5, 0, floor_z + wall_h * 0.5), col, mats["plaster"], parent=root)
-    # Front wall (-d/2) split around doorway (X in [-door_w/2, +door_w/2], Z in [floor_z, floor_z + door_h])
+    # 4 Hollow Exterior/Interior Walls
+    wall_mat = mats["nordic_stone"] if interior_type == "temple" else mats["plaster"]
+    create_box(f"{name}_WallBack", (w, t, wall_h), (0, d * 0.5 - t * 0.5, floor_z + wall_h * 0.5), col, wall_mat, parent=root)
+    create_box(f"{name}_WallLeft", (t, d, wall_h), (-w * 0.5 + t * 0.5, 0, floor_z + wall_h * 0.5), col, wall_mat, parent=root)
+    create_box(f"{name}_WallRight", (t, d, wall_h), (w * 0.5 - t * 0.5, 0, floor_z + wall_h * 0.5), col, wall_mat, parent=root)
     side_w = (w - door_w) * 0.5
-    create_box(f"{name}_WallFrontL", (side_w, t, wall_h), (-door_w * 0.5 - side_w * 0.5, -d * 0.5 + t * 0.5, floor_z + wall_h * 0.5), col, mats["plaster"], parent=root)
-    create_box(f"{name}_WallFrontR", (side_w, t, wall_h), (door_w * 0.5 + side_w * 0.5, -d * 0.5 + t * 0.5, floor_z + wall_h * 0.5), col, mats["plaster"], parent=root)
+    create_box(f"{name}_WallFrontL", (side_w, t, wall_h), (-door_w * 0.5 - side_w * 0.5, -d * 0.5 + t * 0.5, floor_z + wall_h * 0.5), col, wall_mat, parent=root)
+    create_box(f"{name}_WallFrontR", (side_w, t, wall_h), (door_w * 0.5 + side_w * 0.5, -d * 0.5 + t * 0.5, floor_z + wall_h * 0.5), col, wall_mat, parent=root)
     hdr_h = max(0.3, wall_h - door_h)
-    create_box(f"{name}_WallFrontHdr", (door_w + 0.1, t, hdr_h), (0, -d * 0.5 + t * 0.5, floor_z + door_h + hdr_h * 0.5), col, mats["plaster"], parent=root)
+    create_box(f"{name}_WallFrontHdr", (door_w + 0.1, t, hdr_h), (0, -d * 0.5 + t * 0.5, floor_z + door_h + hdr_h * 0.5), col, wall_mat, parent=root)
 
-    # Dark timber corner & cross beams (classic half-timber framing!)
+    # Timber framing posts & beams
     for sx in (-w * 0.5, w * 0.5):
         for sy in (-d * 0.5, 0.0, d * 0.5):
             create_box(f"{name}_Post_{sx}_{sy}", (0.24, 0.24, wall_h + 0.1), (sx, sy, floor_z + wall_h * 0.5), col, mats["dark_timber"], parent=root)
     create_box(f"{name}_BeamTop", (w + 0.22, d + 0.22, 0.24), (0, 0, floor_z + wall_h), col, mats["dark_timber"], parent=root)
 
-    # Steep Pitched Roof + Ridge Beam + Stone Chimney
+    # Steep Pitched Roof + Ridge + Chimney
     roof_mat = mats["thatch"] if thatch else mats["shingle"]
-    create_pitched_roof(f"{name}_Roof", w, d, 2.75, 0.55, (0, 0, floor_z + wall_h - 0.1), col, roof_mat, parent=root)
-    create_box(f"{name}_Ridge", (0.22, d + 1.65, 0.24), (0, 0, floor_z + wall_h + 2.65), col, mats["dark_timber"], parent=root)
-    create_box(f"{name}_Chimney", (0.95, 0.95, wall_h + 3.0), (w * 0.34, d * 0.32, floor_z + (wall_h + 3.0) * 0.5), col, mats["nordic_stone"], bevel=0.03, parent=root)
+    create_pitched_roof(f"{name}_Roof", w, d, 2.75, 0.50, (0, 0, floor_z + wall_h - 0.1), col, roof_mat, parent=root)
+    create_box(f"{name}_Ridge", (0.22, d + 1.50, 0.24), (0, 0, floor_z + wall_h + 2.65), col, mats["dark_timber"], parent=root)
+    if interior_type != "temple":
+        create_box(f"{name}_Chimney", (0.95, 0.95, wall_h + 3.0), (w * 0.34, d * 0.32, floor_z + (wall_h + 3.0) * 0.5), col, mats["nordic_stone"], bevel=0.03, parent=root)
 
-    # Doorframe & HINGED SWINGING DOOR (Origin at left hinge edge so rotating Z/Y opens it cleanly!)
+    # Doorframe & Hinged Swinging Door
     create_box(f"{name}_DoorFrameL", (0.14, 0.30, door_h + 0.08), (-door_w * 0.5 - 0.05, -d * 0.5 + t * 0.5, floor_z + door_h * 0.5), col, mats["dark_timber"], parent=root)
     create_box(f"{name}_DoorFrameR", (0.14, 0.30, door_h + 0.08), (door_w * 0.5 + 0.05, -d * 0.5 + t * 0.5, floor_z + door_h * 0.5), col, mats["dark_timber"], parent=root)
     create_box(f"{name}_DoorFrameT", (door_w + 0.24, 0.32, 0.14), (0, -d * 0.5 + t * 0.5, floor_z + door_h + 0.06), col, mats["dark_timber"], parent=root)
@@ -865,42 +821,32 @@ def build_nordic_cottage(name, location, yaw, col, mats, scale=1.0, thatch=True,
     door_hinge.location = Vector((-door_w * 0.5 + 0.04, -d * 0.5 + t * 0.5, floor_z))
     door_hinge.parent = root
     link_obj(door_hinge, col)
-    # Leaf extends along +X from the hinge pivot!
     create_box(f"{hinge_name}_Leaf", (door_w - 0.08, 0.09, door_h - 0.04), ((door_w - 0.08) * 0.5, 0, (door_h - 0.04) * 0.5), col, mats["warm_plank"], bevel=0.01, parent=door_hinge)
     create_box(f"{hinge_name}_IronBand1", (door_w - 0.14, 0.11, 0.08), ((door_w - 0.08) * 0.5, 0, 0.55), col, mats["iron"], parent=door_hinge)
     create_box(f"{hinge_name}_IronBand2", (door_w - 0.14, 0.11, 0.08), ((door_w - 0.08) * 0.5, 0, 1.55), col, mats["iron"], parent=door_hinge)
     create_uv_sphere(f"{hinge_name}_Handle", 0.045, (door_w - 0.22, -0.07, 1.02), col, mats["iron"], parent=door_hinge)
 
-    # Warm Glowing Exterior Windows (with dark mullions)
+    # Warm Glowing Exterior Windows
     for wx in (-w * 0.34, w * 0.34):
         create_box(f"{name}_WinF_{wx:.1f}", (0.85, 0.14, 0.95), (wx, -d * 0.5 - 0.02, floor_z + 1.55), col, mats["warm_window"], parent=root)
     for wy in (-d * 0.24, d * 0.24):
         create_box(f"{name}_WinSL_{wy:.1f}", (0.14, 0.95, 0.95), (-w * 0.5 - 0.02, wy, floor_z + 1.55), col, mats["warm_window"], parent=root)
         create_box(f"{name}_WinSR_{wy:.1f}", (0.14, 0.95, 0.95), (w * 0.5 + 0.02, wy, floor_z + 1.55), col, mats["warm_window"], parent=root)
 
-    # ------------------------------------------------------------------
-    # INTERIOR FURNISHINGS (Beds, Tables, Chairs, Hearth, Bar, Bookshelf!)
-    # ------------------------------------------------------------------
+    # Tailored Walkable Interior Furnishings
     if interior_type == "tavern":
-        # Bannered Tavern Interior: Long Wooden Bar Counter, Kegs, Indoor Hearth, 2 Dining Tables + Chairs, Back Bed!
         create_box("Tavern_BarCounter", (3.6, 0.75, 1.05), (-0.8, 1.8, floor_z + 0.52), col, mats["dark_timber"], bevel=0.02, parent=root)
         for ki in range(3):
             create_cylinder(f"Tavern_Keg_{ki}", 0.28, 0.28, 0.68, (-2.0 + ki * 0.85, 3.2, floor_z + 0.55), col, mats["warm_plank"], rotation=(math.pi / 2, 0, 0), parent=root)
-        # Warm Indoor Stone Hearth on Right-Back Wall
         create_box("Tavern_IndoorHearth", (1.3, 1.8, 1.15), (w * 0.5 - 0.8, 2.2, floor_z + 0.58), col, mats["nordic_stone"], parent=root)
         create_uv_sphere("Tavern_IndoorFire", 0.42, (w * 0.5 - 0.95, 2.2, floor_z + 0.55), col, mats["fire_glow"], scale=(0.8, 1.1, 0.8), parent=root)
-        # 2 Dining Tables with Wooden Chairs + Named Mugs!
         for ti, (tx, ty) in enumerate([(-1.6, -1.2), (1.5, -1.0)]):
             create_box(f"Tavern_Table_{ti}", (1.55, 1.05, 0.08), (tx, ty, floor_z + 0.76), col, mats["warm_plank"], parent=root)
             for lx in (-0.65, 0.65):
                 for ly in (-0.42, 0.42):
                     create_box(f"Tavern_TLeg_{ti}_{lx}_{ly}", (0.08, 0.08, 0.74), (tx + lx, ty + ly, floor_z + 0.37), col, mats["dark_timber"], parent=root)
-            # Chairs flanking table
             for ci, cy in enumerate([-0.85, 0.85]):
                 create_box(f"Tavern_Chair_{ti}_{ci}", (0.46, 0.46, 0.46), (tx, ty + cy, floor_z + 0.23), col, mats["dark_timber"], parent=root)
-            # Pickable Mead Mug on table!
-            create_cylinder(f"Item_MeadMug_{ti+1:02d}", 0.055, 0.062, 0.14, (tx + 0.25, ty - 0.12, floor_z + 0.87), col, mats["dark_timber"], parent=root)
-        # Freya's Cozy Bed tucked in the quiet back-left corner
         bname = bed_name or "Bed_Freya"
         bed_root = bpy.data.objects.new(bname, None)
         bed_root.location = Vector((-1.9, 3.1, floor_z))
@@ -909,16 +855,29 @@ def build_nordic_cottage(name, location, yaw, col, mats, scale=1.0, thatch=True,
         create_box(f"{bname}_Frame", (1.15, 2.0, 0.36), (0, 0, 0.18), col, mats["dark_timber"], parent=bed_root)
         create_box(f"{bname}_Mattress", (1.05, 1.9, 0.22), (0, 0, 0.42), col, mats["cloth_cream"], parent=bed_root)
         create_box(f"{bname}_Blanket", (1.08, 1.35, 0.12), (0, -0.22, 0.54), col, mats["cloth_red"], parent=bed_root)
-        # Warm interior lantern light
-        tl = bpy.data.lights.new(f"Light_{name}_Interior", type='POINT')
-        tl.energy = 160.0
-        tl.color = (1.0, 0.68, 0.30)
-        tlo = bpy.data.objects.new(f"Light_{name}_Interior", tl)
-        tlo.location = Vector((0.0, 0.5, floor_z + 2.5))
-        tlo.parent = root
-        link_obj(tlo, col)
+
+    elif interior_type == "bakery":
+        # Glowing Stone Bread Oven, Wooden Baker's Counter, Fresh Loaves & Flour Sacks!
+        create_box("Bakery_StoneOven", (1.8, 1.6, 1.65), (1.3, 2.1, floor_z + 0.82), col, mats["nordic_stone"], bevel=0.04, parent=root)
+        create_uv_sphere("Bakery_OvenGlow", 0.42, (0.55, 2.1, floor_z + 0.92), col, mats["fire_glow"], scale=(0.6, 0.9, 0.7), parent=root)
+        create_box("Bakery_Counter", (3.0, 0.78, 0.96), (-0.8, 0.4, floor_z + 0.48), col, mats["warm_plank"], bevel=0.02, parent=root)
+        for li in range(4):
+            create_uv_sphere(f"Bakery_Loaf_{li}", 0.14, (-1.8 + li * 0.45, 0.35, floor_z + 1.03), col, mats["thatch"], scale=(1.25, 0.85, 0.65), parent=root)
+        for si in range(2):
+            create_cylinder(f"Bakery_FlourSack_{si}", 0.28, 0.22, 0.72, (-1.8 + si * 0.65, 2.5, floor_z + 0.36), col, mats["cloth_cream"], parent=root)
+
+    elif interior_type == "temple":
+        # Temple of the Blossoming Grove: Central Stone Altar, Golden Shrine Emblem, Candles, Healing Bench & Pews!
+        create_box("Temple_AltarDais", (2.6, 1.8, 0.32), (0.0, 2.3, floor_z + 0.16), col, mats["nordic_stone"], parent=root)
+        create_box("Temple_Altar", (1.8, 0.95, 0.96), (0.0, 2.4, floor_z + 0.80), col, mats["nordic_stone"], bevel=0.03, parent=root)
+        create_uv_sphere("Temple_ShrineGlow", 0.28, (0.0, 2.4, floor_z + 1.48), col, mats["fire_glow"], parent=root)
+        create_box("Temple_Banner", (1.2, 0.06, 2.4), (0.0, 3.55, floor_z + 2.0), col, mats["cloth_gold"], parent=root)
+        for pi, py in enumerate([-1.3, 0.2]):
+            create_box(f"Temple_PewL_{pi}", (1.5, 0.48, 0.48), (-1.55, py, floor_z + 0.24), col, mats["dark_timber"], parent=root)
+            create_box(f"Temple_PewR_{pi}", (1.5, 0.48, 0.48), (1.55, py, floor_z + 0.24), col, mats["dark_timber"], parent=root)
+
     else:
-        # Cozy Townsfolk Home Interior: Named Bed, Study/Dining Table, Chair, Storage Chest, Bookshelf (if scholar)
+        # Cozy Townsfolk Home Interior: Bed, Table, Chair, Personal Chest (+ Bookshelf if scholar)
         bname = bed_name or f"Bed_{name}"
         bed_root = bpy.data.objects.new(bname, None)
         bed_root.location = Vector((-1.65, 1.85, floor_z))
@@ -930,28 +889,16 @@ def build_nordic_cottage(name, location, yaw, col, mats, scale=1.0, thatch=True,
         create_box(f"{bname}_Blanket", (1.08, 1.35, 0.10), (0, -0.24, 0.53), col, blanket_mat, parent=bed_root)
         create_uv_sphere(f"{bname}_Pillow", 0.22, (0, 0.68, 0.58), col, mats["cloth_cream"], scale=(1.5, 0.85, 0.4), parent=bed_root)
 
-        # Wooden Table & Chair on right side of cottage
         create_box(f"{name}_Table", (1.35, 0.88, 0.07), (1.35, 0.4, floor_z + 0.76), col, mats["warm_plank"], parent=root)
         for lx in (-0.56, 0.56):
             for ly in (-0.34, 0.34):
                 create_box(f"{name}_TLeg_{lx}_{ly}", (0.07, 0.07, 0.74), (1.35 + lx, 0.4 + ly, floor_z + 0.37), col, mats["dark_timber"], parent=root)
         create_box(f"{name}_Chair", (0.45, 0.45, 0.45), (1.35, -0.45, floor_z + 0.22), col, mats["dark_timber"], parent=root)
-        # Wooden Storage Chest at foot of bed
         create_box(f"{name}_Chest", (0.95, 0.52, 0.52), (-1.65, 0.25, floor_z + 0.26), col, mats["dark_timber"], bevel=0.02, parent=root)
 
         if interior_type == "scholar":
-            # Tall Bookshelf + Glowing Scroll on Soren's desk!
             create_box("Soren_Bookshelf", (1.6, 0.42, 2.2), (0.6, 3.05, floor_z + 1.1), col, mats["dark_timber"], parent=root)
             create_cylinder("Item_Scroll_01", 0.035, 0.035, 0.32, (1.35, 0.4, floor_z + 0.83), col, mats["cloth_cream"], rotation=(0, math.pi / 2, 0.4), parent=root)
-
-        # Cozy warm candle/hearth point light inside cottage
-        cl = bpy.data.lights.new(f"Light_{name}_Interior", type='POINT')
-        cl.energy = 85.0
-        cl.color = (1.0, 0.68, 0.32)
-        clo = bpy.data.objects.new(f"Light_{name}_Interior", cl)
-        clo.location = Vector((0.2, 0.6, floor_z + 2.2))
-        clo.parent = root
-        link_obj(clo, col)
 
     return root
 
@@ -961,16 +908,12 @@ def build_market_stall(name, location, yaw, cloth_mat, col, mats):
     root.location = Vector(location)
     root.rotation_euler = Euler((0, 0, yaw), 'XYZ')
     link_obj(root, col)
-
-    # Counter & 4 corner posts
     create_box(f"{name}_Counter", (2.6, 1.15, 0.92), (0, 0, 0.46), col, mats["warm_plank"], bevel=0.02, parent=root)
     for px in (-1.22, 1.22):
         for py in (-0.52, 0.52):
             h = 2.45 if py > 0 else 2.15
             create_box(f"{name}_Post_{px}_{py}", (0.11, 0.11, h), (px, py, h * 0.5), col, mats["dark_timber"], parent=root)
-    # Sloped cloth canopy
     create_box(f"{name}_Canopy", (2.85, 1.55, 0.08), (0, 0.0, 2.32), col, cloth_mat, rotation=(-0.22, 0, 0), parent=root)
-    # Wares on counter (wooden crates, loaves/apples, clay jars)
     create_box(f"{name}_Crate1", (0.58, 0.48, 0.34), (-0.75, 0.0, 1.09), col, mats["dark_timber"], parent=root)
     create_cylinder(f"{name}_Jar", 0.14, 0.10, 0.38, (0.78, 0.08, 1.11), col, mats["thatch"], parent=root)
     for bi in range(3):
@@ -978,8 +921,11 @@ def build_market_stall(name, location, yaw, cloth_mat, col, mats):
     return root
 
 
-def build_staircase(name, x_center, y_start, y_end, z_start, z_end, width, num_steps, col, mats):
-    """Broad stone staircase with side balustrades connecting elevation tiers seamlessly."""
+def build_staircase(name, x_center, y_start, y_end, z_start, z_end, width, num_steps, col, mats, add_walls=True):
+    """
+    Flush architectural stone staircase running EXACTLY from (y_start, z_start) to (y_end, z_end)
+    with zero vertical wall intersection and solid skirt beneath every step!
+    """
     root = bpy.data.objects.new(name, None)
     link_obj(root, col)
     dy = (y_end - y_start) / num_steps
@@ -987,171 +933,180 @@ def build_staircase(name, x_center, y_start, y_end, z_start, z_end, width, num_s
     for i in range(num_steps):
         sy = y_start + (i + 0.5) * dy
         sz = z_start + (i + 1) * dz
-        # Each step extends cleanly down into the hill so there are zero gaps underneath
-        step_h = dz + 1.4
-        create_box(f"{name}_Step_{i}", (width, dy + 0.12, step_h), (x_center, sy, sz - step_h * 0.5), col, mats["nordic_stone"], parent=root)
-    # Sloped stone side walls flanking the stairs
-    length = math.hypot(y_end - y_start, z_end - z_start)
-    pitch = math.atan2(z_end - z_start, y_end - y_start)
-    for side, sx in [("L", x_center - width * 0.5 - 0.35), ("R", x_center + width * 0.5 + 0.35)]:
-        create_box(
-            f"{name}_Wall_{side}",
-            (0.68, length + 0.4, 1.35),
-            (sx, (y_start + y_end) * 0.5, (z_start + z_end) * 0.5 + 0.45),
-            col, mats["nordic_stone"],
-            rotation=(pitch, 0, 0),
-            bevel=0.03,
-            parent=root
-        )
+        step_h = dz + 2.2
+        create_box(f"{name}_Step_{i}", (width, dy + 0.08, step_h), (x_center, sy, sz - step_h * 0.5), col, mats["nordic_stone"], parent=root)
+    if add_walls:
+        length = math.hypot(y_end - y_start, z_end - z_start)
+        pitch = math.atan2(z_end - z_start, y_end - y_start)
+        for side, sx in [("L", x_center - width * 0.5 - 0.38), ("R", x_center + width * 0.5 + 0.38)]:
+            create_box(
+                f"{name}_Wall_{side}",
+                (0.76, length + 0.3, 1.45),
+                (sx, (y_start + y_end) * 0.5, (z_start + z_end) * 0.5 + 0.42),
+                col, mats["nordic_stone"],
+                rotation=(pitch, 0, 0),
+                bevel=0.03,
+                parent=root
+            )
     return root
 
 
 # ---------------------------------------------------------------------------
-# 2. Fortified City Walls, Gatehouse & Watchtowers
+# 2. Expanded Fortified City Walls, Gatehouse & Stepped Bastion Towers
 # ---------------------------------------------------------------------------
 def build_city_walls_and_gate(col, mats):
-    # Main City Gate at (0, -12, Z=3.0) — massive twin stone gatehouse towers + open arched timber gate!
+    # Main City Gate at (0, -14.0, Z=3.0)
     gz = 3.0
-    for side, gx in [("L", -4.4), ("R", 4.4)]:
-        create_box(f"GateTower_{side}", (4.2, 4.4, 10.5), (gx, -12.0, gz + 3.8), col, mats["nordic_stone"], bevel=0.05)
-        create_box(f"GateTower_Cren_{side}", (4.6, 4.8, 0.9), (gx, -12.0, gz + 9.2), col, mats["nordic_stone"], bevel=0.03)
-        create_pitched_roof(f"GateTower_Roof_{side}", 4.3, 4.5, 2.4, 0.4, (gx, -12.0, gz + 9.5), col, mats["shingle"])
-        # Whiterun Golden Banner hanging down front of each gate tower!
-        create_box(f"GateBanner_{side}", (1.15, 0.08, 3.4), (gx, -14.25, gz + 5.2), col, mats["cloth_gold"])
-    # Gatehouse Archway Bridge overhead (open clearance Z=3.0..7.2 so townsfolk walk right through!)
-    create_box("Gate_OverheadBridge", (5.2, 4.2, 2.6), (0.0, -12.0, gz + 6.4), col, mats["nordic_stone"], bevel=0.04)
-    create_box("Gate_TimberHeader", (5.2, 4.5, 0.45), (0.0, -12.0, gz + 5.0), col, mats["dark_timber"])
+    for side, gx in [("L", -4.6), ("R", 4.6)]:
+        create_box(f"GateTower_{side}", (4.4, 4.6, 11.2), (gx, -14.0, gz + 4.0), col, mats["nordic_stone"], bevel=0.05)
+        create_box(f"GateTower_Cren_{side}", (4.8, 5.0, 0.9), (gx, -14.0, gz + 9.6), col, mats["nordic_stone"], bevel=0.03)
+        create_pitched_roof(f"GateTower_Roof_{side}", 4.5, 4.7, 2.5, 0.4, (gx, -14.0, gz + 9.9), col, mats["shingle"])
+        create_box(f"GateBanner_{side}", (1.2, 0.08, 3.6), (gx, -16.35, gz + 5.4), col, mats["cloth_gold"])
+    create_box("Gate_OverheadBridge", (5.4, 4.4, 2.6), (0.0, -14.0, gz + 6.5), col, mats["nordic_stone"], bevel=0.04)
+    create_box("Gate_TimberHeader", (5.4, 4.7, 0.45), (0.0, -14.0, gz + 5.1), col, mats["dark_timber"])
 
-    # Perimeter Fortification Wall Ring following the hillside contours!
-    wall_pts = [
-        (-6.2, -12.0), (-19.5, -11.0), (-23.0, 2.0), (-23.5, 18.0),
-        (-21.0, 35.0), (-15.0, 50.0), (0.0, 56.0), (15.0, 50.0),
-        (21.0, 35.0), (23.5, 18.0), (23.0, 2.0), (19.5, -11.0), (6.2, -12.0)
+    # Cleanly Stepped Perimeter Fortification Ring around the Expanded 64m x 86m Citadel!
+    # Every elevation step occurs right at a Corner Bastion Tower (no floating wall seams!)
+    wall_ring = [
+        # (x, y, base_tier_z, is_bastion)
+        (-6.6, -14.0, 3.0, False),
+        (-28.5, -14.0, 3.0, True),
+        (-29.5, 14.0, 3.0, True),
+        (-28.0, 21.0, 7.2, True),
+        (-27.5, 41.0, 7.2, True),
+        (-23.5, 48.0, 11.8, True),
+        (-21.0, 68.0, 11.8, True),
+        (0.0, 71.0, 11.8, True),
+        (21.0, 68.0, 11.8, True),
+        (23.5, 48.0, 11.8, True),
+        (27.5, 41.0, 7.2, True),
+        (28.0, 21.0, 7.2, True),
+        (29.5, 14.0, 3.0, True),
+        (28.5, -14.0, 3.0, True),
+        (6.6, -14.0, 3.0, False),
     ]
-    for i in range(len(wall_pts) - 1):
-        p0 = wall_pts[i]
-        p1 = wall_pts[i + 1]
-        mx, my = (p0[0] + p1[0]) * 0.5, (p0[1] + p1[1]) * 0.5
-        z0, z1 = get_terrain_z(p0[0], p0[1]), get_terrain_z(p1[0], p1[1])
-        mz = max(z0, z1)
-        length = math.hypot(p1[0] - p0[0], p1[1] - p0[1])
-        ang = math.atan2(p1[1] - p0[1], p1[0] - p0[0])
-        # Thick tall stone curtain wall embedded cleanly into the slope
-        create_box(f"CityWall_{i:02d}", (length + 0.6, 1.85, 9.0), (mx, my, mz + 1.2), col, mats["nordic_stone"], rotation=(0, 0, ang), bevel=0.04)
-        # Wooden parapet walkway strip along top
-        create_box(f"CityWallWalk_{i:02d}", (length, 2.2, 0.25), (mx, my, mz + 5.75), col, mats["dark_timber"], rotation=(0, 0, ang))
+    for i in range(len(wall_ring) - 1):
+        x0, y0, z0, _ = wall_ring[i]
+        x1, y1, z1, _ = wall_ring[i + 1]
+        mx, my = (x0 + x1) * 0.5, (y0 + y1) * 0.5
+        top_z = max(z0, z1) + 5.4
+        wall_h = 11.5
+        length = math.hypot(x1 - x0, y1 - y0)
+        ang = math.atan2(y1 - y0, x1 - x0)
+        create_box(f"CityWall_{i:02d}", (length + 0.8, 2.0, wall_h), (mx, my, top_z - wall_h * 0.5), col, mats["nordic_stone"], rotation=(0, 0, ang), bevel=0.04)
+        create_box(f"CityWallWalk_{i:02d}", (length, 2.35, 0.25), (mx, my, top_z + 0.12), col, mats["dark_timber"], rotation=(0, 0, ang))
 
-    # Corner Bastion Towers around the perimeter wall
-    for ti, (tx, ty) in enumerate([(-19.5, -11.0), (19.5, -11.0), (-23.5, 18.0), (23.5, 18.0), (-15.0, 50.0), (15.0, 50.0)]):
-        tz = get_terrain_z(tx, ty)
-        create_cylinder(f"BastionTower_{ti}", 2.6, 2.4, 12.0, (tx, ty, tz + 3.2), col, mats["nordic_stone"], segments=10, smooth=False)
-        create_cylinder(f"BastionRoof_{ti}", 3.0, 0.15, 2.8, (tx, ty, tz + 10.6), col, mats["shingle"], segments=10, smooth=False)
+    bastion_idx = 0
+    for bx, by, bz, is_b in wall_ring:
+        if not is_b:
+            continue
+        top_z = bz + 7.2
+        tower_h = 13.5
+        create_cylinder(f"BastionTower_{bastion_idx}", 2.7, 2.5, tower_h, (bx, by, top_z - tower_h * 0.5), col, mats["nordic_stone"], segments=10, smooth=False)
+        create_cylinder(f"BastionRoof_{bastion_idx}", 3.1, 0.15, 2.9, (bx, by, top_z + 1.45), col, mats["shingle"], segments=10, smooth=False)
+        bastion_idx += 1
 
 
 # ---------------------------------------------------------------------------
-# 3. Tier 1: Plains District — Cobblestone Market, Forge, Tavern & Cottages (Z = 3.0)
+# 3. Tier 1: Expanded Plains & Market District (Z = 3.0, Y in [-14..+14])
 # ---------------------------------------------------------------------------
 def build_tier1_plains_district(col, mats):
     z1 = 3.0
-    # Broad Cobblestone Plaza Floor covering Tier 1
-    create_box("Tier1_CobblePlaza", (38.0, 23.0, 0.5), (0.0, 0.0, z1 - 0.22), col, mats["cobblestone"])
+    # Solid Stone Foundation + Crisp Cobblestone Plaza covering EXACTLY X in [-29..29], Y in [-14..+14]
+    create_box("Tier1_PlazaFoundation", (58.0, 28.0, 3.6), (0.0, 0.0, z1 - 1.80), col, mats["nordic_stone"])
+    create_box("Tier1_CobblePlaza", (57.6, 27.6, 0.24), (0.0, 0.0, z1 - 0.10), col, mats["cobblestone"])
 
-    # Stone Town Well in Center of Market Square (0, +1.0)
-    wx, wy = 0.0, 1.0
-    create_cylinder("MarketWell_Base", 1.15, 1.15, 1.05, (wx, wy, z1 + 0.52), col, mats["nordic_stone"], segments=14, smooth=False)
-    create_cylinder("MarketWell_Water", 0.92, 0.92, 0.1, (wx, wy, z1 + 0.85), col, mats["water"], segments=14)
-    for sx in (-1.05, 1.05):
-        create_box(f"WellPost_{sx}", (0.14, 0.14, 2.3), (wx + sx, wy, z1 + 1.5), col, mats["dark_timber"])
-    create_pitched_roof("Well_Roof", 2.4, 1.8, 1.05, 0.25, (wx, wy, z1 + 2.55), col, mats["shingle"])
+    # Stone Town Well in Center of Market Square (0, +1.5)
+    wx, wy = 0.0, 1.5
+    create_cylinder("MarketWell_Base", 1.20, 1.20, 1.05, (wx, wy, z1 + 0.52), col, mats["nordic_stone"], segments=14, smooth=False)
+    create_cylinder("MarketWell_Water", 0.96, 0.96, 0.10, (wx, wy, z1 + 0.85), col, mats["water"], segments=14)
+    for sx in (-1.10, 1.10):
+        create_box(f"WellPost_{sx}", (0.14, 0.14, 2.35), (wx + sx, wy, z1 + 1.52), col, mats["dark_timber"])
+    create_pitched_roof("Well_Roof", 2.5, 1.85, 1.05, 0.25, (wx, wy, z1 + 2.58), col, mats["shingle"])
 
-    # 3 Colorful Market Stalls framing the square
-    build_market_stall("MarketStall_Produce", (-5.6, 1.5, z1), math.radians(-82), mats["cloth_red"], col, mats)
-    build_market_stall("MarketStall_Bakery", (-5.4, 5.8, z1), math.radians(-102), mats["cloth_gold"], col, mats)
-    build_market_stall("MarketStall_Crafts", (5.6, 1.2, z1), math.radians(85), mats["cloth_green"], col, mats)
+    # 4 Spacious Market Stalls framing the wide central plaza
+    build_market_stall("MarketStall_Produce", (-7.4, 0.5, z1), math.radians(-84), mats["cloth_red"], col, mats)
+    build_market_stall("MarketStall_Bakery", (-7.2, 6.4, z1), math.radians(-98), mats["cloth_gold"], col, mats)
+    build_market_stall("MarketStall_Crafts", (7.4, 0.5, z1), math.radians(84), mats["cloth_green"], col, mats)
+    build_market_stall("MarketStall_Herbs", (7.2, 6.4, z1), math.radians(98), mats["cloth_cream"], col, mats)
 
-    # Wooden Town Noticeboard (Smart Object for Phase 3/4!)
-    create_box("Noticeboard_PostL", (0.12, 0.12, 2.1), (3.4, -2.4, z1 + 1.05), col, mats["dark_timber"])
-    create_box("Noticeboard_PostR", (0.12, 0.12, 2.1), (4.6, -2.4, z1 + 1.05), col, mats["dark_timber"])
-    create_box("Noticeboard_Board", (1.25, 0.08, 0.95), (4.0, -2.4, z1 + 1.52), col, mats["warm_plank"])
+    # Wooden Town Noticeboard at (4.8, -5.2)
+    create_box("Noticeboard_PostL", (0.12, 0.12, 2.1), (4.2, -5.2, z1 + 1.05), col, mats["dark_timber"])
+    create_box("Noticeboard_PostR", (0.12, 0.12, 2.1), (5.4, -5.2, z1 + 1.05), col, mats["dark_timber"])
+    create_box("Noticeboard_Board", (1.25, 0.08, 0.95), (4.8, -5.2, z1 + 1.52), col, mats["warm_plank"])
     for ni, (nx, nz) in enumerate([(-0.32, 0.12), (0.05, 0.18), (0.34, -0.05), (-0.18, -0.18)]):
-        create_box(f"NoticePaper_{ni}", (0.22, 0.02, 0.28), (4.0 + nx, -2.45, z1 + 1.52 + nz), col, mats["cloth_cream"], rotation=(0, 0.08 * (ni - 1), 0))
+        create_box(f"NoticePaper_{ni}", (0.22, 0.02, 0.28), (4.8 + nx, -5.25, z1 + 1.52 + nz), col, mats["cloth_cream"], rotation=(0, 0.08 * (ni - 1), 0))
 
-    # ------------------------------------------------------------------
-    # BLACKSMITH'S FORGE ("Warmaiden's") — Just inside the gate on the right!
-    # ------------------------------------------------------------------
-    build_nordic_cottage("Blacksmith_House", (13.2, -5.8, z1), math.radians(-90), col, mats, scale=0.95, thatch=False,
+    # --- SOUTHEAST FORGE QUARTER (Mathematically clear of walls & tavern!) ---
+    # Ulfrik's Blacksmith Cottage at (21.5, -7.2), yaw=-90° -> X in [18.0, 25.0], Y in [-9.9, -4.5]
+    build_nordic_cottage("Blacksmith_House", (21.5, -7.2, z1), math.radians(-90), col, mats, scale=0.98, thatch=False,
                          interior_type="home", door_name="Door_Blacksmith", bed_name="Bed_Ulfrik")
-    # Open-air Forge Awning + Glowing Stone Hearth + Iron Anvil!
-    fx, fy = 7.4, -6.2
+    # Open-Air Forge Pavilion at (13.4, -7.2) -> X in [11.1, 15.7] (2.3m wide clear path to Ulfrik's door!)
+    fx, fy = 13.4, -7.2
     for px in (-2.0, 2.0):
         for py in (-1.6, 1.6):
             create_box(f"ForgePost_{px}_{py}", (0.18, 0.18, 3.0), (fx + px, fy + py, z1 + 1.5), col, mats["dark_timber"])
     create_box("Forge_Awning", (4.6, 3.8, 0.14), (fx, fy, z1 + 3.05), col, mats["shingle"], rotation=(0, -0.18, 0))
-    # Stone Hearth & Bright Glowing Coal Bed
     create_box("Forge_Hearth", (1.8, 1.4, 1.05), (fx + 0.8, fy, z1 + 0.52), col, mats["nordic_stone"], bevel=0.04)
     create_box("Forge_ChimneyHood", (1.5, 1.2, 2.4), (fx + 0.9, fy, z1 + 2.4), col, mats["nordic_stone"])
     create_uv_sphere("Forge_Embers", 0.52, (fx + 0.55, fy, z1 + 1.05), col, mats["fire_glow"], scale=(1.0, 0.85, 0.45))
-    # Forge glowing point light!
-    fl = bpy.data.lights.new("Light_BlacksmithForge", type='POINT')
-    fl.energy = 420.0
-    fl.color = (1.0, 0.48, 0.12)
-    fl.shadow_soft_size = 0.35
-    flo = bpy.data.objects.new("Light_BlacksmithForge", fl)
-    flo.location = Vector((fx + 0.4, fy, z1 + 1.6))
-    link_obj(flo, col)
-    # Iron Anvil on Wooden Stump + Quench Trough
     create_cylinder("Anvil_Stump", 0.34, 0.30, 0.72, (fx - 0.85, fy + 0.2, z1 + 0.36), col, mats["bark"], segments=12)
     create_box("Anvil_Body", (0.72, 0.26, 0.26), (fx - 0.85, fy + 0.2, z1 + 0.85), col, mats["iron"], bevel=0.02)
     create_box("Forge_Trough", (1.1, 0.52, 0.55), (fx - 0.9, fy - 1.0, z1 + 0.28), col, mats["dark_timber"])
 
-    # ------------------------------------------------------------------
-    # WARM TAVERN / MEAD HALL ("Bannered Mare") + Outdoor Social Firepit!
-    # ------------------------------------------------------------------
-    build_nordic_cottage("Tavern_BanneredHall", (14.2, 5.8, z1), math.radians(-90), col, mats, scale=1.18, thatch=False, stories=2,
+    # --- NORTHEAST TAVERN QUARTER ---
+    # 2-Story Bannered Tavern at (20.8, +7.6), yaw=-90°, scale=1.12 -> X in [16.0, 25.6], Y in [4.0, 11.2]
+    build_nordic_cottage("Tavern_BanneredHall", (20.8, 7.6, z1), math.radians(-90), col, mats, scale=1.12, thatch=False, stories=2,
                          interior_type="tavern", door_name="Door_Tavern", bed_name="Bed_Freya")
-    # Outdoor Tavern Firepit & Timber Benches (social gathering hub at dusk!)
-    tx, ty = 6.2, 6.2
+    # Outdoor Tavern Firepit & Benches at (11.8, +7.6)
+    tx, ty = 11.8, 7.6
     create_cylinder("TavernFire_Ring", 1.15, 1.25, 0.38, (tx, ty, z1 + 0.19), col, mats["nordic_stone"], segments=12, smooth=False)
     create_uv_sphere("TavernFire_LogsGlow", 0.58, (tx, ty, z1 + 0.42), col, mats["fire_glow"], scale=(1.0, 1.0, 0.65))
-    tfl = bpy.data.lights.new("Light_TavernFirepit", type='POINT')
-    tfl.energy = 380.0
-    tfl.color = (1.0, 0.55, 0.18)
-    tflo = bpy.data.objects.new("Light_TavernFirepit", tfl)
-    tflo.location = Vector((tx, ty, z1 + 1.15))
-    link_obj(tflo, col)
     for bi, ang in enumerate([0.4, 2.3, 4.2]):
         bx = tx + math.cos(ang) * 2.15
         by = ty + math.sin(ang) * 2.15
         create_box(f"TavernBench_{bi}", (1.55, 0.45, 0.48), (bx, by, z1 + 0.24), col, mats["dark_timber"], rotation=(0, 0, ang + math.pi / 2), bevel=0.02)
 
-    # Cozy Nordic Town Cottages on the West Side of Tier 1 (Townsfolk Homes — doors face +X onto Market Square!)
-    build_nordic_cottage("Cottage_West1_Astrid", (-13.5, -5.2, z1), math.radians(90), col, mats, scale=0.95, thatch=True,
+    # --- WEST RESIDENTIAL & BAKERY QUARTER (3 Cleanly Separated Walkable Buildings — ZERO OVERLAP!) ---
+    # 1. Astrid's Merchant Cottage: (-21.0, -7.8) -> Y in [-10.5, -5.1] (eaves [-11.0, -4.6])
+    build_nordic_cottage("Cottage_West1_Astrid", (-21.0, -7.8, z1), math.radians(90), col, mats, scale=0.96, thatch=True,
                          interior_type="home", door_name="Door_Astrid", bed_name="Bed_Astrid")
-    build_nordic_cottage("Cottage_West2_Alden", (-14.2, 3.6, z1), math.radians(90), col, mats, scale=1.0, thatch=False,
+    # 2. Alden's Guard Cottage: (-21.0, +0.8) -> Y in [-1.9, +3.5] (eaves [-2.4, +4.0]) — 2.2m clear alley from Astrid!
+    build_nordic_cottage("Cottage_West2_Alden", (-21.0, 0.8, z1), math.radians(90), col, mats, scale=0.98, thatch=False,
                          interior_type="home", door_name="Door_Alden", bed_name="Bed_Alden")
-    build_nordic_cottage("Cottage_NorthWest", (-12.5, 10.2, z1), math.radians(135), col, mats, scale=0.88, thatch=True,
-                         interior_type="home", door_name="Door_GuestCottage", bed_name="Bed_Guest")
+    # 3. NEW WALKABLE WHITERUN HEARTH BAKERY: (-20.8, +9.4) -> Y in [+6.7, +12.1] (eaves [+6.2, +12.6]) — 2.2m alley from Alden, 1.4m from Tier 2 retaining wall!
+    build_nordic_cottage("Whiterun_Bakery", (-20.8, 9.4, z1), math.radians(90), col, mats, scale=0.98, thatch=True,
+                         interior_type="bakery", door_name="Door_Bakery")
 
-    # Street Braziers lighting the Gate & Market Approach
-    build_brazier("Brazier_GateL", (-3.2, -8.5, z1), col, mats, add_light=True, energy=260.0)
-    build_brazier("Brazier_GateR", (3.2, -8.5, z1), col, mats, add_light=True, energy=260.0)
-    build_brazier("Brazier_Stair1L", (-3.4, 10.2, z1), col, mats, add_light=True, energy=260.0)
-    build_brazier("Brazier_Stair1R", (3.4, 10.2, z1), col, mats, add_light=True, energy=260.0)
+    # Street Braziers lighting the Gate, Market & Stairway #1
+    build_brazier("Brazier_GateL", (-3.6, -10.5, z1), col, mats, add_light=True, energy=260.0)
+    build_brazier("Brazier_GateR", (3.6, -10.5, z1), col, mats, add_light=True, energy=260.0)
+    build_brazier("Brazier_Stair1L", (-4.2, 13.0, z1), col, mats, add_light=True, energy=260.0)
+    build_brazier("Brazier_Stair1R", (4.2, 13.0, z1), col, mats, add_light=True, energy=260.0)
 
-    # Great Stone Stairway #1 rising from Tier 1 (Z=3.0) to Tier 2 (Z=7.2)
-    build_staircase("Stairway_Tier1_to_Tier2", 0.0, 10.5, 16.5, 3.0, 7.2, 5.4, 14, col, mats)
+    # --- SEAMLESS TRANSITION #1: TIER 1 (Y=14.0, Z=3.0) -> TIER 2 (Y=21.0, Z=7.2) ---
+    # Flush Grand Stairway (width 6.4m) with ZERO retaining wall cutting through it!
+    build_staircase("Stairway_Tier1_to_Tier2", 0.0, 14.0, 21.0, 3.0, 7.2, 6.4, 16, col, mats, add_walls=True)
+    # Flanking Stepped Stone Retaining Buttresses + Garden Planter Terraces on Left & Right of Stairway #1!
+    for side, sx in [("L", -16.4), ("R", 16.4)]:
+        # Lower retaining terrace (Y in [14.0..17.6], top at Z=5.1)
+        create_box(f"Tier12_StepRetainerLow_{side}", (25.2, 3.8, 4.4), (sx, 15.8, 2.90), col, mats["nordic_stone"], bevel=0.04)
+        # Upper retaining wall rising flush to Tier 2 (Y in [17.5..21.2], top at Z=7.2)
+        create_box(f"Tier12_StepRetainerHigh_{side}", (25.2, 3.8, 6.4), (sx, 19.3, 4.00), col, mats["nordic_stone"], bevel=0.04)
+        # Decorative planter shrubs along the mid terrace ledge
+        for pi in range(3):
+            px = sx - 7.5 + pi * 7.5
+            create_uv_sphere(f"Tier12_Shrub_{side}_{pi}", 0.95, (px, 15.8, 5.45), col, mats["pine"], scale=(1.2, 0.9, 0.75), u_seg=10, v_seg=7)
 
 
 # ---------------------------------------------------------------------------
-# 4. Tier 2: Wind District — Great Blossoming Sacred Tree Plaza & Mead Hall (Z = 7.2)
+# 4. Tier 2: Expanded Wind District — Sacred Tree, Mead Hall, Sanctuary & Temple (Z = 7.2)
 # ---------------------------------------------------------------------------
 def build_sacred_tree(location, col, mats):
-    """Iconic Whiterun Gildergreen — gnarled ancient trunk + sweeping limbs + luminous pink-ivory blossoms!"""
     root = bpy.data.objects.new("Sacred_Gildergreen_Tree", None)
     root.location = Vector(location)
     link_obj(root, col)
 
-    # Hollow Circular Stone Basin Wall so the Glistening Deep-Blue Reflecting Pool Shines Inside!
     pool_mesh = bpy.data.meshes.new("SacredPool_StoneRing")
     pbm = bmesh.new()
     segs = 28
@@ -1166,9 +1121,9 @@ def build_sacred_tree(location, col, mats):
         vi_t.append(pbm.verts.new((ca * r_in, sa * r_in, h_w)))
     for i in range(segs):
         ni = (i + 1) % segs
-        pbm.faces.new((vo_b[i], vo_b[ni], vo_t[ni], vo_t[i]))  # outer wall
-        pbm.faces.new((vi_t[i], vi_t[ni], vi_b[ni], vi_b[i]))  # inner wall
-        pbm.faces.new((vo_t[i], vo_t[ni], vi_t[ni], vi_t[i]))  # top rim
+        pbm.faces.new((vo_b[i], vo_b[ni], vo_t[ni], vo_t[i]))
+        pbm.faces.new((vi_t[i], vi_t[ni], vi_b[ni], vi_b[i]))
+        pbm.faces.new((vo_t[i], vo_t[ni], vi_t[ni], vi_t[i]))
     pbm.to_mesh(pool_mesh)
     pbm.free()
     pool_ring = bpy.data.objects.new("SacredPool_StoneRing", pool_mesh)
@@ -1179,7 +1134,6 @@ def build_sacred_tree(location, col, mats):
     create_cylinder("SacredPool_Water", 4.70, 4.70, 0.10, (0, 0, 0.56), col, mats["water"], segments=28, parent=root)
     create_cylinder("SacredTree_Island", 2.15, 2.35, 0.84, (0, 0, 0.42), col, mats["nordic_stone"], segments=18, smooth=False, parent=root)
 
-    # Gnarled Sweeping Trunk + Organic Limbs
     bm = bmesh.new()
 
     def add_seg(p0, p1, r0, r1, segs=10):
@@ -1232,7 +1186,6 @@ def build_sacred_tree(location, col, mats):
     to.data.materials.append(mats["bark"])
     set_smooth(to)
 
-    # Lush airy canopy of hundreds of glowing pink-ivory blossom clusters!
     bm_b = bmesh.new()
     petal = [Vector((0, -0.22, 0)), Vector((-0.18, 0, 0.04)), Vector((0, 0.22, 0.02)), Vector((0.18, 0, 0.04))]
     for center, rad in blossom_tips:
@@ -1254,28 +1207,30 @@ def build_sacred_tree(location, col, mats):
     link_obj(bo, col)
     bo.data.materials.append(mats["sacred_blossom"])
 
-    # Stone Benches around the Sacred Tree Plaza (for reflection & conversations!)
     for bi in range(4):
         ang = bi * math.pi / 2 + math.pi / 4
-        bx = math.cos(ang) * 6.8
-        by = math.sin(ang) * 6.8
+        bx = math.cos(ang) * 6.9
+        by = math.sin(ang) * 6.9
         create_box(f"SacredBench_{bi}", (2.4, 0.62, 0.52), (bx, by, 0.26), col, mats["nordic_stone"], rotation=(0, 0, ang + math.pi / 2), bevel=0.03, parent=root)
 
 
 def build_tier2_wind_district(col, mats):
     z2 = 7.2
-    # Crisp Stone Retaining Wall & Plaza Deck (extends cleanly past terrain slope so NO grass bulges beside stairs!)
-    create_box("Tier2_TerraceBase", (41.0, 17.8, 5.2), (0.0, 23.0, z2 - 2.58), col, mats["nordic_stone"], bevel=0.06)
-    create_box("Tier2_CobbleDeck", (40.6, 17.4, 0.25), (0.0, 23.0, z2 - 0.10), col, mats["cobblestone"])
+    # Crisp Plaza Deck covering EXACTLY Y in [21.0..41.0], X in [-27.5..+27.5] (flush with both stairways!)
+    create_box("Tier2_TerraceBase", (55.0, 20.0, 6.2), (0.0, 31.0, z2 - 3.10), col, mats["nordic_stone"], bevel=0.05)
+    create_box("Tier2_CobbleDeck", (54.6, 19.6, 0.24), (0.0, 31.0, z2 - 0.10), col, mats["cobblestone"])
 
-    # Great Blossoming Sacred Tree at the center of Tier 2!
-    build_sacred_tree((0.0, 23.6, z2), col, mats)
+    # South Overlook Parapet Balustrades along Tier 2 edge (Y=21.3, leaving Stairway #1 clear!)
+    create_box("Tier2_ParapetL", (23.4, 0.65, 1.05), (-15.6, 21.3, z2 + 0.52), col, mats["nordic_stone"], bevel=0.03)
+    create_box("Tier2_ParapetR", (23.4, 0.65, 1.05), (15.6, 21.3, z2 + 0.52), col, mats["nordic_stone"], bevel=0.03)
 
-    # Companions Mead Hall ("Jorrvaskr" — Sculpted Pointed Upturned Viking Longship Hull Roof!)
-    mx, my = 14.2, 23.8
+    # Great Blossoming Sacred Tree at the center of Tier 2 (0, 31.0)
+    build_sacred_tree((0.0, 31.0, z2), col, mats)
+
+    # Companions Mead Hall ("Jorrvaskr") on the East Terrace at (19.0, 31.0)
+    mx, my = 19.0, 31.0
     create_box("MeadHall_Base", (7.4, 12.2, 1.4), (mx, my, z2 + 0.65), col, mats["nordic_stone"], bevel=0.05)
     create_box("MeadHall_Walls", (6.4, 11.2, 2.4), (mx, my, z2 + 2.4), col, mats["dark_timber"])
-    # Gothic-keel upturned ship hull roof profile!
     hull_mesh = bpy.data.meshes.new("MeadHall_VikingKeelRoof")
     hbm = bmesh.new()
     profile = [
@@ -1297,71 +1252,179 @@ def build_tier2_wind_district(col, mats):
     for wy in (-3.2, 0.0, 3.2):
         create_box(f"MeadHall_Win_{wy}", (0.16, 1.2, 1.15), (mx - 3.28, my + wy, z2 + 2.55), col, mats["warm_window"])
 
-    # Companions Training Dummy & Weapon Rack outside Mead Hall!
-    tdx, tdy = mx - 5.2, my + 3.2
-    create_cylinder("TrainingDummy_Post", 0.10, 0.10, 1.85, (tdx, tdy, z2 + 0.92), col, mats["dark_timber"])
-    create_cylinder("TrainingDummy_Torso", 0.22, 0.25, 0.78, (tdx, tdy, z2 + 1.25), col, mats["thatch"])
-    create_box("TrainingDummy_Arms", (1.25, 0.14, 0.14), (tdx, tdy, z2 + 1.48), col, mats["dark_timber"])
-    create_uv_sphere("TrainingDummy_Head", 0.16, (tdx, tdy, z2 + 1.82), col, mats["thatch"])
+    # Companions Training Yard outside Mead Hall
+    for di, (tdx, tdy) in enumerate([(mx - 6.2, my + 3.2), (mx - 6.2, my - 2.4)]):
+        create_cylinder(f"TrainingDummy_Post_{di}", 0.10, 0.10, 1.85, (tdx, tdy, z2 + 0.92), col, mats["dark_timber"])
+        create_cylinder(f"TrainingDummy_Torso_{di}", 0.22, 0.25, 0.78, (tdx, tdy, z2 + 1.25), col, mats["thatch"])
+        create_box(f"TrainingDummy_Arms_{di}", (1.25, 0.14, 0.14), (tdx, tdy, z2 + 1.48), col, mats["dark_timber"])
+        create_uv_sphere(f"TrainingDummy_Head_{di}", 0.16, (tdx, tdy, z2 + 1.82), col, mats["thatch"])
 
-    # Scholar's Sanctuary / Temple Cottage on West Terrace (door faces +X toward Sacred Tree!)
-    build_nordic_cottage("Temple_Sanctuary_Soren", (-13.8, 23.6, z2), math.radians(90), col, mats, scale=1.12, thatch=False, stories=2,
+    # WEST WIND DISTRICT (2 Cleanly Separated Walkable Buildings — 3.7m Garden Alley Between Them!)
+    # 1. Soren's Scholar Sanctuary at (-19.2, 26.6), yaw=+90° -> Y in [23.6, 29.6]
+    build_nordic_cottage("Temple_Sanctuary_Soren", (-19.2, 26.6, z2), math.radians(90), col, mats, scale=1.06, thatch=False, stories=2,
                          interior_type="scholar", door_name="Door_Soren", bed_name="Bed_Soren")
+    # 2. NEW WALKABLE TEMPLE OF THE BLOSSOMING GROVE at (-19.2, 36.2), yaw=+90° -> Y in [33.3, 39.1]
+    build_nordic_cottage("Temple_BlossomingGrove", (-19.2, 36.2, z2), math.radians(90), col, mats, scale=1.0, thatch=False, stories=2,
+                         interior_type="temple", door_name="Door_Temple")
 
-    # Braziers flanking the Sacred Plaza & Grand Keep Stairs
-    build_brazier("Brazier_PlazaL", (-4.8, 17.5, z2), col, mats, add_light=True, energy=280.0)
-    build_brazier("Brazier_PlazaR", (4.8, 17.5, z2), col, mats, add_light=True, energy=280.0)
-    build_brazier("Brazier_KeepStairL", (-3.2, 31.0, z2), col, mats, add_light=True, energy=300.0)
-    build_brazier("Brazier_KeepStairR", (3.2, 31.0, z2), col, mats, add_light=True, energy=300.0)
+    # Braziers flanking Sacred Plaza & Stairway #2
+    build_brazier("Brazier_PlazaL", (-4.8, 22.8, z2), col, mats, add_light=True, energy=280.0)
+    build_brazier("Brazier_PlazaR", (4.8, 22.8, z2), col, mats, add_light=True, energy=280.0)
+    build_brazier("Brazier_KeepStairL", (-4.2, 40.0, z2), col, mats, add_light=True, energy=300.0)
+    build_brazier("Brazier_KeepStairR", (4.2, 40.0, z2), col, mats, add_light=True, energy=300.0)
 
-    # Grand Stone Stairway #2 rising from Tier 2 (Z=7.2) to Tier 3 Cloud District Keep (Z=11.8)
-    build_staircase("Stairway_Tier2_to_Keep", 0.0, 31.2, 37.5, 7.2, 11.8, 5.6, 15, col, mats)
+    # --- SEAMLESS TRANSITION #2: TIER 2 (Y=41.0, Z=7.2) -> TIER 3 (Y=48.0, Z=11.8) ---
+    build_staircase("Stairway_Tier2_to_Keep", 0.0, 41.0, 48.0, 7.2, 11.8, 6.8, 18, col, mats, add_walls=True)
+    for side, sx in [("L", -14.8), ("R", 14.8)]:
+        create_box(f"Tier23_StepRetainerLow_{side}", (21.6, 3.8, 5.2), (sx, 42.8, 6.90), col, mats["nordic_stone"], bevel=0.04)
+        create_box(f"Tier23_StepRetainerHigh_{side}", (21.6, 3.8, 6.8), (sx, 46.3, 8.40), col, mats["nordic_stone"], bevel=0.04)
 
 
 # ---------------------------------------------------------------------------
-# 5. Tier 3: Cloud District — Monumental Hilltop Jarl's Keep ("Dragonsreach") (Z = 11.8)
+# 5. Tier 3: Cloud District — Monumental Hilltop Jarl's Keep (Z = 11.8, Y in [48..69])
 # ---------------------------------------------------------------------------
 def build_tier3_keep(col, mats):
     z3 = 11.8
-    # Massive Stone Fortress Summit Plateau & Panoramic Overlook Balcony (clean stone face past slope!)
-    create_box("Tier3_SummitBase", (36.0, 19.8, 5.8), (0.0, 44.6, z3 - 2.88), col, mats["nordic_stone"], bevel=0.08)
-    create_box("Tier3_StoneDeck", (35.6, 19.4, 0.25), (0.0, 44.6, z3 - 0.10), col, mats["cobblestone"])
-    # Overlook Balustrade Walls facing South (leaving center stairway gap clear!)
-    create_box("KeepOverlook_WallL", (13.0, 0.65, 1.15), (-9.8, 37.5, z3 + 0.58), col, mats["nordic_stone"], bevel=0.03)
-    create_box("KeepOverlook_WallR", (13.0, 0.65, 1.15), (9.8, 37.5, z3 + 0.58), col, mats["nordic_stone"], bevel=0.03)
+    # Summit Plateau covering EXACTLY Y in [48.0..69.0], X in [-23.0..+23.0] — flush with Stairway #2!
+    create_box("Tier3_SummitBase", (46.0, 21.0, 7.2), (0.0, 58.5, z3 - 3.60), col, mats["nordic_stone"], bevel=0.06)
+    create_box("Tier3_StoneDeck", (45.6, 20.6, 0.24), (0.0, 58.5, z3 - 0.10), col, mats["cobblestone"])
 
-    # MONUMENTAL NORDIC GREAT HALL ("Dragonsreach" layered stave-hall architecture!)
-    ky = 47.2
-    # Main Central Great Hall
-    create_box("Keep_StoneBase", (15.5, 13.5, 3.6), (0.0, ky, z3 + 1.8), col, mats["nordic_stone"], bevel=0.06)
-    create_box("Keep_TimberHall", (13.2, 12.2, 5.5), (0.0, ky, z3 + 6.2), col, mats["dark_timber"])
-    # Layered Stepped Nordic Roofs (Iconic triple-tiered stave silhouette!)
-    create_pitched_roof("Keep_MainRoof", 13.8, 13.0, 6.8, 0.9, (0.0, ky, z3 + 8.6), col, mats["shingle"])
-    create_box("Keep_MainRidge", (0.45, 16.5, 0.55), (0.0, ky, z3 + 15.4), col, mats["dark_timber"])
+    # Overlook Balustrade Walls flush along Y=48.3 (leaving Stairway #2 opening X in [-3.8..+3.8] wide open!)
+    create_box("KeepOverlook_WallL", (18.8, 0.65, 1.15), (-13.4, 48.3, z3 + 0.58), col, mats["nordic_stone"], bevel=0.03)
+    create_box("KeepOverlook_WallR", (18.8, 0.65, 1.15), (13.4, 48.3, z3 + 0.58), col, mats["nordic_stone"], bevel=0.03)
 
-    # Front Entrance Porch Gable + Grand Timber Pillars + Double Doors!
-    create_box("Keep_PorchBase", (7.4, 4.4, 1.2), (0.0, ky - 7.8, z3 + 0.6), col, mats["nordic_stone"], bevel=0.04)
-    for px in (-3.2, -1.6, 1.6, 3.2):
-        create_cylinder(f"Keep_PorchCol_{px}", 0.34, 0.28, 5.4, (px, ky - 9.2, z3 + 3.8), col, mats["dark_timber"], segments=12)
-    create_pitched_roof("Keep_PorchRoof", 7.8, 4.8, 4.2, 0.75, (0.0, ky - 7.8, z3 + 6.3), col, mats["shingle"])
-    create_box("Keep_PorchRidge", (0.35, 6.8, 0.40), (0.0, ky - 7.8, z3 + 10.5), col, mats["dark_timber"])
-    # Grand Doors & Warm Glowing Stained Rose Window above!
-    create_box("Keep_GrandDoor", (2.8, 0.25, 4.2), (0.0, ky - 6.1, z3 + 3.2), col, mats["warm_plank"], bevel=0.03)
-    create_cylinder("Keep_RoseWindow", 1.55, 1.55, 0.22, (0.0, ky - 6.18, z3 + 11.4), col, mats["warm_window"], rotation=(math.pi / 2, 0, 0), segments=20)
-    # Flanking Stone Wing Towers of the Keep
-    for side, sx in [("L", -9.6), ("R", 9.6)]:
-        create_box(f"Keep_WingTower_{side}", (5.2, 6.4, 11.8), (sx, ky + 0.8, z3 + 5.9), col, mats["nordic_stone"], bevel=0.06)
-        create_pitched_roof(f"Keep_WingRoof_{side}", 5.4, 6.8, 4.2, 0.5, (sx, ky + 0.8, z3 + 11.6), col, mats["shingle"])
-        create_box(f"Keep_WingWin_{side}", (1.3, 0.16, 2.4), (sx, ky - 2.45, z3 + 7.2), col, mats["warm_window"])
-        create_box(f"Keep_Banner_{side}", (1.4, 0.08, 4.5), (sx, ky - 2.55, z3 + 3.8), col, mats["cloth_gold"])
+    # MONUMENTAL WALKABLE NORDIC GREAT HALL ("Dragonsreach") centered at (0.0, 60.5)
+    # Hollow interior: X in [-7.6..+7.6], Y in [54.0..67.0], floor at Z = 12.30, grand open entrance at Y = 54.0!
+    ky = 60.5
+    fz = z3 + 0.50  # 12.30m polished great-hall floor
+    hw, hd = 8.0, 6.7  # exterior half-width / half-depth (16.0m x 13.4m)
+    wt = 0.45          # thick stone/timber hall walls
+    wall_h = 6.2
+    door_w = 3.2
+    door_h = 3.6
 
-    # Summit Entrance Braziers
-    build_brazier("Brazier_KeepTopL", (-4.2, 38.2, z3), col, mats, add_light=True, energy=360.0)
-    build_brazier("Brazier_KeepTopR", (4.2, 38.2, z3), col, mats, add_light=True, energy=360.0)
+    # Solid Hall Foundation Slab + Warm Plank Great Hall Floor + Royal Crimson Runner!
+    create_box("Keep_FloorPlinth", (hw * 2 + 0.6, hd * 2 + 0.6, 0.52), (0.0, ky, z3 + 0.24), col, mats["nordic_stone"])
+    create_box("Keep_InteriorFloor", (hw * 2 - 0.2, hd * 2 - 0.2, 0.08), (0.0, ky, fz), col, mats["warm_plank"])
+    create_box("Keep_RoyalCarpet", (2.4, 9.6, 0.03), (0.0, ky - 0.8, fz + 0.05), col, mats["cloth_red"])
+    create_box("Keep_RoyalCarpetTrimL", (0.14, 9.6, 0.035), (-1.12, ky - 0.8, fz + 0.052), col, mats["cloth_gold"])
+    create_box("Keep_RoyalCarpetTrimR", (0.14, 9.6, 0.035), (1.12, ky - 0.8, fz + 0.052), col, mats["cloth_gold"])
+
+    # Hollow Stone Lower Walls + Dark Timber Upper Walls (Front Y = ky - hd = 53.8 has wide open grand archway!)
+    # Back Wall (Y = ky + hd)
+    create_box("Keep_WallBack", (hw * 2, wt, wall_h), (0.0, ky + hd - wt * 0.5, fz + wall_h * 0.5), col, mats["nordic_stone"])
+    # Left & Right Side Walls
+    create_box("Keep_WallLeft", (wt, hd * 2, wall_h), (-hw + wt * 0.5, ky, fz + wall_h * 0.5), col, mats["nordic_stone"])
+    create_box("Keep_WallRight", (wt, hd * 2, wall_h), (hw - wt * 0.5, ky, fz + wall_h * 0.5), col, mats["nordic_stone"])
+    # Front Wall split around wide 3.2m x 3.6m Grand Entrance Archway!
+    front_y = ky - hd + wt * 0.5
+    side_span = (hw * 2 - door_w) * 0.5
+    create_box("Keep_WallFrontL", (side_span, wt, wall_h), (-door_w * 0.5 - side_span * 0.5, front_y, fz + wall_h * 0.5), col, mats["nordic_stone"])
+    create_box("Keep_WallFrontR", (side_span, wt, wall_h), (door_w * 0.5 + side_span * 0.5, front_y, fz + wall_h * 0.5), col, mats["nordic_stone"])
+    hdr_h = wall_h - door_h
+    create_box("Keep_WallFrontHdr", (door_w + 0.2, wt, hdr_h), (0.0, front_y, fz + door_h + hdr_h * 0.5), col, mats["nordic_stone"])
+    # Heavy Carved Timber Entrance Frame
+    create_box("Keep_DoorFrameL", (0.26, 0.56, door_h + 0.12), (-door_w * 0.5 - 0.10, front_y, fz + door_h * 0.5), col, mats["dark_timber"])
+    create_box("Keep_DoorFrameR", (0.26, 0.56, door_h + 0.12), (door_w * 0.5 + 0.10, front_y, fz + door_h * 0.5), col, mats["dark_timber"])
+    create_box("Keep_DoorFrameT", (door_w + 0.52, 0.60, 0.26), (0.0, front_y, fz + door_h + 0.12), col, mats["dark_timber"])
+
+    # TWIN HINGED GRAND KEEP DOORS (Door_KeepL & Door_KeepR — swing open smoothly!)
+    leaf_w = door_w * 0.5 - 0.04
+    hinge_l = bpy.data.objects.new("Door_KeepL", None)
+    hinge_l.location = Vector((-door_w * 0.5 + 0.02, front_y, fz))
+    link_obj(hinge_l, col)
+    create_box("Door_KeepL_Leaf", (leaf_w, 0.14, door_h - 0.04), (leaf_w * 0.5, 0, (door_h - 0.04) * 0.5), col, mats["warm_plank"], bevel=0.02, parent=hinge_l)
+    create_box("Door_KeepL_Band1", (leaf_w - 0.08, 0.17, 0.12), (leaf_w * 0.5, 0, 0.9), col, mats["iron"], parent=hinge_l)
+    create_box("Door_KeepL_Band2", (leaf_w - 0.08, 0.17, 0.12), (leaf_w * 0.5, 0, 2.5), col, mats["iron"], parent=hinge_l)
+
+    hinge_r = bpy.data.objects.new("Door_KeepR", None)
+    hinge_r.location = Vector((door_w * 0.5 - 0.02, front_y, fz))
+    link_obj(hinge_r, col)
+    create_box("Door_KeepR_Leaf", (leaf_w, 0.14, door_h - 0.04), (-leaf_w * 0.5, 0, (door_h - 0.04) * 0.5), col, mats["warm_plank"], bevel=0.02, parent=hinge_r)
+    create_box("Door_KeepR_Band1", (leaf_w - 0.08, 0.17, 0.12), (-leaf_w * 0.5, 0, 0.9), col, mats["iron"], parent=hinge_r)
+    create_box("Door_KeepR_Band2", (leaf_w - 0.08, 0.17, 0.12), (-leaf_w * 0.5, 0, 2.5), col, mats["iron"], parent=hinge_r)
+
+    # Upper Timber Clerestory + Vaulted Nordic Great Roof
+    create_box("Keep_UpperTimberTrim", (hw * 2 + 0.3, hd * 2 + 0.3, 0.45), (0.0, ky, fz + wall_h), col, mats["dark_timber"])
+    create_pitched_roof("Keep_MainRoof", hw * 2 - 0.4, hd * 2, 7.2, 0.95, (0.0, ky, fz + wall_h + 0.1), col, mats["shingle"])
+    create_box("Keep_MainRidge", (0.45, hd * 2 + 3.2, 0.55), (0.0, ky, fz + wall_h + 7.25), col, mats["dark_timber"])
+    # Interior Nordic Timber Ceiling Beams & Columns
+    for bx in (-4.4, 4.4):
+        for by in (ky - 3.6, ky, ky + 3.6):
+            create_cylinder(f"Keep_HallPillar_{bx}_{by}", 0.28, 0.24, wall_h, (bx, by, fz + wall_h * 0.5), col, mats["dark_timber"], segments=10)
+
+    # Front Entrance Porch Steps (flush from Z=11.80 courtyard up to Z=12.30 porch & doorway!)
+    build_staircase("Keep_PorchSteps", 0.0, ky - 9.8, ky - 8.2, z3, fz, 5.2, 3, col, mats, add_walls=False)
+    create_box("Keep_PorchBase", (7.8, 3.6, 0.52), (0.0, ky - 7.8, z3 + 0.24), col, mats["nordic_stone"], bevel=0.04)
+    for px in (-3.3, -1.8, 1.8, 3.3):
+        create_cylinder(f"Keep_PorchCol_{px}", 0.32, 0.26, 5.4, (px, ky - 9.2, fz + 2.7), col, mats["dark_timber"], segments=12)
+    create_pitched_roof("Keep_PorchRoof", 8.2, 4.8, 4.2, 0.75, (0.0, ky - 7.8, fz + 5.2), col, mats["shingle"])
+    create_box("Keep_PorchRidge", (0.35, 6.8, 0.40), (0.0, ky - 7.8, fz + 9.4), col, mats["dark_timber"])
+    create_cylinder("Keep_RoseWindow", 1.45, 1.45, 0.22, (0.0, front_y - 0.12, fz + wall_h + 2.4), col, mats["warm_window"], rotation=(math.pi / 2, 0, 0), segments=20)
+
+    # ------------------------------------------------------------------
+    # FURNISHED DRAGONSREACH THRONE HALL INTERIOR!
+    # ------------------------------------------------------------------
+    # 1. Central Long Nordic Firepit down the heart of the hall (Y = 58.6)
+    create_box("Keep_HearthRim", (2.1, 3.4, 0.36), (0.0, ky - 1.9, fz + 0.18), col, mats["nordic_stone"], bevel=0.03)
+    create_uv_sphere("Keep_HearthFire", 0.65, (0.0, ky - 1.9, fz + 0.40), col, mats["fire_glow"], scale=(0.85, 1.6, 0.55))
+
+    # 2. Raised Stone Throne Dais & Jarl Balgruuf's High Carved Throne (Y = 64.5..65.5)
+    create_box("Keep_ThroneDais", (5.4, 3.2, 0.42), (0.0, ky + 4.4, fz + 0.21), col, mats["nordic_stone"], bevel=0.03)
+    create_box("Keep_ThroneStep", (3.6, 0.75, 0.20), (0.0, ky + 2.6, fz + 0.10), col, mats["nordic_stone"])
+    # High Carved Nordic Throne facing South (-Y) down the hall!
+    th_y = ky + 4.8
+    th_z = fz + 0.42
+    create_box("Keep_ThroneSeat", (1.35, 1.05, 0.56), (0.0, th_y, th_z + 0.28), col, mats["dark_timber"], bevel=0.02)
+    create_box("Keep_ThroneCushion", (1.12, 0.88, 0.12), (0.0, th_y - 0.04, th_z + 0.60), col, mats["cloth_red"])
+    create_box("Keep_ThroneBack", (1.35, 0.24, 2.35), (0.0, th_y + 0.46, th_z + 1.35), col, mats["dark_timber"], bevel=0.02)
+    create_box("Keep_ThroneCrest", (1.10, 0.28, 0.45), (0.0, th_y + 0.46, th_z + 2.55), col, mats["cloth_gold"], bevel=0.02)
+    for ax in (-0.62, 0.62):
+        create_box(f"Keep_ThroneArm_{ax}", (0.18, 1.05, 0.36), (ax, th_y, th_z + 0.72), col, mats["dark_timber"])
+    # Royal Banners behind the Throne + Flanking Indoor Braziers!
+    for s, bx in [("L", -2.2), ("R", 2.2)]:
+        create_box(f"Keep_ThroneBanner_{s}", (1.15, 0.08, 3.8), (bx, ky + 6.2, fz + 3.2), col, mats["cloth_gold"])
+        build_brazier(f"Brazier_Throne_{s}", (bx * 1.15, ky + 3.2, fz), col, mats, add_light=True, energy=240.0)
+
+    # 3. Flanking Great Feast Banquet Tables & Benches (X = ±5.0, Y = 58.6)
+    for s, tx in [("L", -5.2), ("R", 5.2)]:
+        create_box(f"Keep_BanquetTable_{s}", (1.45, 4.4, 0.10), (tx, ky - 1.9, fz + 0.82), col, mats["warm_plank"])
+        for ly in (-1.8, 0.0, 1.8):
+            create_box(f"Keep_BTLeg_{s}_{ly}", (1.15, 0.14, 0.78), (tx, ky - 1.9 + ly, fz + 0.39), col, mats["dark_timber"])
+        bench_x = tx + (1.05 if tx < 0 else -1.05)
+        create_box(f"Keep_BanquetBench_{s}", (0.48, 4.1, 0.46), (bench_x, ky - 1.9, fz + 0.23), col, mats["dark_timber"])
+        for gi in range(3):
+            create_cylinder(f"Keep_Goblet_{s}_{gi}", 0.06, 0.08, 0.18, (tx, ky - 3.1 + gi * 1.2, fz + 0.96), col, mats["cloth_gold"])
+
+    # 4. Jarl's War & Hold Strategy Map Table (Northwest Hall: X = -5.0, Y = 63.8)
+    create_box("Keep_WarTable", (2.2, 1.45, 0.86), (-5.0, ky + 3.3, fz + 0.43), col, mats["dark_timber"], bevel=0.02)
+    create_box("Keep_WarMap", (1.95, 1.22, 0.04), (-5.0, ky + 3.3, fz + 0.88), col, mats["cloth_cream"])
+    for mi, (mx_o, my_o, mc) in enumerate([(-0.4, 0.2, "cloth_red"), (0.3, -0.1, "cloth_gold"), (0.0, 0.35, "cloth_green")]):
+        create_cylinder(f"Keep_MapFlag_{mi}", 0.04, 0.02, 0.24, (-5.0 + mx_o, ky + 3.3 + my_o, fz + 1.02), col, mats[mc])
+
+    # 5. Jarl Balgruuf's Royal Bed & Royal Oak Chest (Northeast Alcove: X = +5.6, Y = 64.2)
+    bed_b = bpy.data.objects.new("Bed_Balgruuf", None)
+    bed_b.location = Vector((5.6, ky + 4.0, fz))
+    link_obj(bed_b, col)
+    create_box("Bed_Balgruuf_Frame", (1.5, 2.3, 0.42), (0, 0, 0.21), col, mats["dark_timber"], parent=bed_b)
+    create_box("Bed_Balgruuf_Mattress", (1.38, 2.15, 0.22), (0, 0, 0.48), col, mats["cloth_cream"], parent=bed_b)
+    create_box("Bed_Balgruuf_Blanket", (1.42, 1.55, 0.14), (0, -0.25, 0.62), col, mats["cloth_gold"], parent=bed_b)
+    create_uv_sphere("Bed_Balgruuf_Pillow", 0.26, (0, 0.78, 0.66), col, mats["cloth_cream"], scale=(1.7, 0.9, 0.42), parent=bed_b)
+    create_box("Keep_RoyalChest", (1.25, 0.65, 0.62), (5.6, ky + 2.0, fz + 0.31), col, mats["dark_timber"], bevel=0.02)
+
+    # Flanking Exterior Stone Wing Towers of the Keep
+    for side, sx in [("L", -10.4), ("R", 10.4)]:
+        create_box(f"Keep_WingTower_{side}", (5.2, 6.6, 12.0), (sx, ky + 0.8, z3 + 6.0), col, mats["nordic_stone"], bevel=0.06)
+        create_pitched_roof(f"Keep_WingRoof_{side}", 5.4, 7.0, 4.2, 0.5, (sx, ky + 0.8, z3 + 11.8), col, mats["shingle"])
+        create_box(f"Keep_WingWin_{side}", (1.3, 0.16, 2.4), (sx, ky - 2.55, z3 + 7.2), col, mats["warm_window"])
+        create_box(f"Keep_Banner_{side}", (1.4, 0.08, 4.5), (sx, ky - 2.65, z3 + 3.8), col, mats["cloth_gold"])
+
+    build_brazier("Brazier_KeepTopL", (-4.6, 49.4, z3), col, mats, add_light=True, energy=360.0)
+    build_brazier("Brazier_KeepTopR", (4.6, 49.4, z3), col, mats, add_light=True, energy=360.0)
 
 
 # ---------------------------------------------------------------------------
-# 6. Crisp Nordic Golden-Afternoon Sky, Alpine Mist & 5 Preview Cameras
+# 6. World Sky, Sun & Preview Cameras
 # ---------------------------------------------------------------------------
 def build_world_and_lighting(col, mats):
     scene = bpy.context.scene
@@ -1369,37 +1432,17 @@ def build_world_and_lighting(col, mats):
     scene.world = world
     nt = world.node_tree
     nt.nodes.clear()
-
     out = nt.nodes.new("ShaderNodeOutputWorld")
     bg = nt.nodes.new("ShaderNodeBackground")
-    bg.inputs["Strength"].default_value = 0.24  # Balanced crisp sky so colors & shadows stay rich and dramatic!
-
+    bg.inputs["Strength"].default_value = 0.24
     sky = nt.nodes.new("ShaderNodeTexSky")
     sky.sky_type = 'MULTIPLE_SCATTERING'
-    sky.sun_disc = False                      # Let our directional golden sun control crisp shadows cleanly
+    sky.sun_disc = False
     sky.sun_elevation = math.radians(16.0)
     sky.sun_rotation = math.radians(238.0)
-    sky.air_density = 1.4
-    sky.aerosol_density = 1.35
-    sky.ozone_density = 2.4                   # Deep Nordic sapphire zenith!
-
     nt.links.new(sky.outputs["Color"], bg.inputs["Color"])
     nt.links.new(bg.outputs["Background"], out.inputs["Surface"])
 
-    # Distant alpine mist ONLY behind the citadel around the far snowy peaks (Y > 56) so foreground stays crisp!
-    mist_mat = bpy.data.materials.new("Mat_AlpineHaze")
-    mnt = mist_mat.node_tree
-    mnt.nodes.clear()
-    mout = mnt.nodes.new("ShaderNodeOutputMaterial")
-    vscat = mnt.nodes.new("ShaderNodeVolumeScatter")
-    vscat.inputs["Color"].default_value = (0.72, 0.80, 0.92, 1.0)
-    vscat.inputs["Density"].default_value = 0.0022
-    vscat.inputs["Anisotropy"].default_value = 0.45
-    mnt.links.new(vscat.outputs["Volume"], mout.inputs["Volume"])
-    mist_box = create_box("Atmosphere_AlpineHaze", (260.0, 110.0, 95.0), (0.0, 108.0, 42.0), col, mist_mat)
-    mist_box.display_type = 'WIRE'
-
-    # Dramatic Low Golden Nordic Sun
     sun = bpy.data.lights.new("Sun_NordicGolden", type='SUN')
     sun.energy = 3.8
     sun.color = (1.0, 0.80, 0.52)
@@ -1423,47 +1466,11 @@ def add_camera(name, location, target, lens, col):
 
 
 def build_cameras(col):
-    # 1. Iconic Whiterun Establishing Vista from South Tundra plains (clean bridge + windmill + citadel + peaks!)
-    cam_hero = add_camera(
-        "Cam_01_Hero_Whiterun_Vista",
-        location=(-8.5, -56.0, 11.2),
-        target=(0.0, 24.0, 13.5),
-        lens=30.0,
-        col=col,
-    )
-    # 2. Tier 1 Market Square & Blacksmith Forge eye-level!
-    cam_market = add_camera(
-        "Cam_02_Market_And_Forge",
-        location=(-3.8, -8.2, 5.2),
-        target=(3.8, 12.5, 6.2),
-        lens=26.0,
-        col=col,
-    )
-    # 3. Tier 2 Sacred Blossoming Tree Plaza looking up toward Jarl's Keep!
-    cam_tree = add_camera(
-        "Cam_03_SacredTree_Plaza",
-        location=(-8.5, 16.2, 9.5),
-        target=(2.5, 34.0, 13.5),
-        lens=26.0,
-        col=col,
-    )
-    # 4. Tier 3 Keep Balcony Panoramic Overlook looking South over town & valley!
-    cam_keep = add_camera(
-        "Cam_04_Keep_Balcony_Overlook",
-        location=(5.5, 39.0, 15.2),
-        target=(-2.0, -14.0, 3.0),
-        lens=26.0,
-        col=col,
-    )
-    # 5. Aerial 3/4 Overview of the Entire Fortified Citadel & Mountain Ring!
-    cam_aerial = add_camera(
-        "Cam_05_Aerial_City_Overview",
-        location=(56.0, -48.0, 44.0),
-        target=(0.0, 20.0, 8.0),
-        lens=32.0,
-        col=col,
-    )
-
+    cam_hero = add_camera("Cam_01_Hero_Whiterun_Vista", (-12.0, -64.0, 14.5), (0.0, 28.0, 13.5), 30.0, col)
+    cam_market = add_camera("Cam_02_Market_And_Forge", (-4.5, -10.5, 6.2), (4.0, 16.0, 6.5), 26.0, col)
+    cam_tree = add_camera("Cam_03_SacredTree_Plaza", (-10.5, 22.0, 10.5), (2.5, 44.0, 13.5), 26.0, col)
+    cam_keep = add_camera("Cam_04_Keep_Balcony_Overlook", (6.5, 50.0, 15.6), (-2.0, -10.0, 3.0), 26.0, col)
+    cam_aerial = add_camera("Cam_05_Aerial_City_Overview", (68.0, -52.0, 52.0), (0.0, 26.0, 8.0), 32.0, col)
     bpy.context.scene.camera = cam_hero
     return [cam_hero, cam_market, cam_tree, cam_keep, cam_aerial]
 
@@ -1472,32 +1479,19 @@ def configure_render():
     scene = bpy.context.scene
     scene.render.engine = 'CYCLES'
     scene.cycles.device = 'CPU'
-    scene.cycles.samples = 48
+    scene.cycles.samples = 32
     scene.cycles.use_denoising = True
-    scene.cycles.max_bounces = 6
-    scene.cycles.diffuse_bounces = 3
-    scene.cycles.glossy_bounces = 3
-    scene.cycles.volume_bounces = 0
-
     scene.render.resolution_x = 1280
     scene.render.resolution_y = 720
     scene.render.image_settings.file_format = 'PNG'
 
-    try:
-        scene.view_settings.view_transform = 'AgX'
-        scene.view_settings.look = 'AgX - Punchy'
-    except Exception:
-        pass
-    scene.view_settings.exposure = -0.35
-
 
 def main():
     clear_scene()
-
     col_land = make_collection("01_Tundra_Landscape_And_Mountains")
     col_walls = make_collection("02_City_Walls_And_Gate")
-    col_t1 = make_collection("03_Tier1_Plains_Market_Forge_Tavern")
-    col_t2 = make_collection("04_Tier2_Wind_SacredTree_MeadHall")
+    col_t1 = make_collection("03_Tier1_Plains_Market_Forge_Tavern_Bakery")
+    col_t2 = make_collection("04_Tier2_Wind_SacredTree_MeadHall_Temple")
     col_t3 = make_collection("05_Tier3_Cloud_JarlsKeep")
     col_cam = make_collection("06_Lighting_And_Cameras")
 
@@ -1508,31 +1502,10 @@ def main():
     build_tier2_wind_district(col_t2, mats)
     build_tier3_keep(col_t3, mats)
     build_world_and_lighting(col_cam, mats)
-    cameras = build_cameras(col_cam)
-
+    build_cameras(col_cam)
     configure_render()
     bpy.ops.wm.save_as_mainfile(filepath=BLEND_OUT)
-    print(f"SAVED BLEND: {BLEND_OUT}")
-
-    # Render crisp preview shots of all 5 cameras for visual inspection
-    scene = bpy.context.scene
-    scene.cycles.samples = 28
-    scene.render.resolution_x = 960
-    scene.render.resolution_y = 540
-    for cam in cameras:
-        scene.camera = cam
-        out_png = os.path.join(PREVIEW_DIR, f"{cam.name}.png")
-        scene.render.filepath = out_png
-        bpy.ops.render.render(write_still=True)
-        print(f"RENDERED: {out_png}")
-
-    # Save final .blend with Hero Vista active
-    scene.camera = cameras[0]
-    scene.cycles.samples = 64
-    scene.render.resolution_x = 1280
-    scene.render.resolution_y = 720
-    bpy.ops.wm.save_as_mainfile(filepath=BLEND_OUT)
-    print("DONE!")
+    print(f"SAVED EXPANDED BLEND: {BLEND_OUT}")
 
 
 if __name__ == "__main__":

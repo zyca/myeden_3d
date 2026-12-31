@@ -18,7 +18,7 @@
       <div class="loading-card">
         <div class="spinner"></div>
         <h2>Awakening Whiterun Hold…</h2>
-        <p id="loading-status">Loading citadel, wilderness landmarks, economy &amp; 5 living minds</p>
+        <p id="loading-status">Loading citadel, wilderness landmarks, economy &amp; 6 living minds</p>
       </div>
     </div>
 
@@ -75,6 +75,21 @@
         <div class="drive-row full"><span>Wanderlust / Curiosity</span><div class="bar"><div id="bar-curiosity" class="fill curiosity"></div></div><span id="val-curiosity">30</span></div>
       </div>
 
+      <!-- Persistent Emotional State (心境 · Cetasika Affective Weather) -->
+      <div class="mood-box">
+        <div class="mood-head">
+          <span class="mood-tag">心境</span>
+          <span class="mood-label" id="insp-mood-label">Equanimous</span>
+          <span class="mood-cause" id="insp-mood-cause">Settled in Whiterun</span>
+        </div>
+        <div class="mood-bars">
+          <div class="mood-metric" title="Valence (-100 Sorrowful ↔ +100 Joyful)"><span>喜</span><div class="bar"><div id="bar-mood-valence" class="fill mood-val"></div></div><span id="val-mood-valence">+15</span></div>
+          <div class="mood-metric" title="Calmness / Passaddhi (0 Agitated ↔ 100 Serene)"><span>静</span><div class="bar"><div id="bar-mood-calm" class="fill mood-calm"></div></div><span id="val-mood-calm">62</span></div>
+          <div class="mood-metric" title="Warmth / Mettā (0 Guarded ↔ 100 Open-hearted)"><span>慈</span><div class="bar"><div id="bar-mood-warmth" class="fill mood-warm"></div></div><span id="val-mood-warmth">64</span></div>
+          <div class="mood-metric" title="Yearning / Taṇhā (0 Unattached ↔ 100 Grasping)"><span>欲</span><div class="bar"><div id="bar-mood-craving" class="fill mood-crav"></div></div><span id="val-mood-craving">34</span></div>
+        </div>
+      </div>
+
       <!-- 2-Level Goal Stack -->
       <div class="goal-box">
         <div class="goal-label">ACTIVE GOAL STACK</div>
@@ -112,6 +127,7 @@
         <button id="btn-wake-selected" class="secondary-btn" title="Trigger Conscious Mind (Vision + Goal)">⚡ Conscious</button>
         <button id="btn-trigger-dmn" class="secondary-btn" title="Trigger Default Mode Network rumination">🧠 DMN</button>
         <button id="btn-trigger-dream" class="secondary-btn" title="Trigger REM Sleep Dream & Memory Consolidation">💤 Dream</button>
+        <button id="btn-trigger-dragon" class="secondary-btn" title="Launch Mountaintop Dragon Flight & Follow">🐉 Dragon</button>
         <button id="btn-reset" class="ghost-btn" title="Reset world state & memories">↺ Reset</button>
       </div>
       <form id="event-form" class="event-form">

@@ -1,18 +1,16 @@
 """
-Exports the upgraded Whiterun 3-Tier Citadel (with hollow walkable interiors, hinged doors,
-beds, tavern bar/hearth, and surrounding tundra & alpine peaks) into:
-  1. blender_experiments/whiterun_world.blend  (updated native Blender file with walkable interiors!)
-  2. public/models/whiterun_world.glb          (web-ready glTF with packed PBR textures & vertex-colored terrain)
-  3. public/models/whiterun_navgraph.json      (exact 3D A* waypoint graph + interactive Smart Objects registry)
+Exports the Expanded, Seamless Whiterun 3-Tier Citadel (zero house overlaps, flush stairways,
+walkable Bakery, Temple of the Blossoming Grove, Whiterun Stables, and 5 citizen cottages) into:
+  1. blender_experiments/whiterun_world.blend
+  2. public/models/whiterun_world.glb
+  3. public/models/whiterun_navgraph.json (synchronized 3D A* graph + Smart Objects + 7 Hinged Doors!)
 """
 
 import bpy
-import bmesh
 import math
 import json
 import os
 import sys
-from mathutils import Vector
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 if SCRIPT_DIR not in sys.path:
@@ -31,9 +29,6 @@ def b2t(x, y, z):
     return [round(float(x), 3), round(float(z), 3), round(float(-y), 3)]
 
 
-# ---------------------------------------------------------------------------
-# Fast Seamless Procedural Texture Generators (Packed into GLB!)
-# ---------------------------------------------------------------------------
 def hash2(ix, iy):
     n = math.sin(ix * 127.1 + iy * 311.7) * 43758.5453123
     return n - math.floor(n)
@@ -116,10 +111,7 @@ def build_textures():
 
     def timber_px(u, v):
         grain = 0.5 + 0.5 * math.sin(v * 38.0 + smooth_noise(u, v, 6) * 3.0)
-        r = 0.12 + 0.06 * grain
-        g = 0.072 + 0.036 * grain
-        b = 0.038 + 0.018 * grain
-        return (r, g, b)
+        return (0.12 + 0.06 * grain, 0.072 + 0.036 * grain, 0.038 + 0.018 * grain)
 
     def plank_px(u, v):
         rows = 8
@@ -178,24 +170,20 @@ def make_web_mat(name, color=(0.5, 0.5, 0.5, 1.0), rough=0.75, metal=0.0,
 
 
 def bake_terrain_vertex_colors(terr_obj):
-    """Bake Whiterun golden tundra -> dark slate rock -> alpine snow directly into Vertex Colors for glTF!"""
     mesh = terr_obj.data
     vcol = mesh.color_attributes.new(name="Col", type='BYTE_COLOR', domain='CORNER')
     stops = [
-        (-1.0, (0.10, 0.14, 0.055)),  # streambank moss
-        (1.0,  (0.32, 0.25, 0.085)),  # Whiterun golden tundra
-        (9.0,  (0.20, 0.19, 0.090)),  # highland grass
-        (17.5, (0.13, 0.14, 0.165)),  # dark mountain granite
-        (28.0, (0.24, 0.26, 0.30)),   # upper rocky crags
-        (37.0, (0.82, 0.86, 0.92)),   # crisp alpine snowcaps
+        (-1.0, (0.10, 0.14, 0.055)),
+        (1.0,  (0.32, 0.25, 0.085)),
+        (9.0,  (0.20, 0.19, 0.090)),
+        (17.5, (0.13, 0.14, 0.165)),
+        (28.0, (0.24, 0.26, 0.30)),
+        (37.0, (0.82, 0.86, 0.92)),
         (80.0, (0.94, 0.96, 0.99)),
     ]
 
     def sample_color(x, y, z):
-        n = (
-            math.sin(x * 0.08 + y * 0.06) * 2.2
-            + math.cos(x * 0.17 - y * 0.14) * 1.4
-        )
+        n = math.sin(x * 0.08 + y * 0.06) * 2.2 + math.cos(x * 0.17 - y * 0.14) * 1.4
         zn = z + n
         for i in range(len(stops) - 1):
             z0, c0 = stops[i]
@@ -266,82 +254,110 @@ def build_web_materials(tex):
 
 def build_navgraph_json():
     """
-    Construct the synchronized 3D A* Waypoint Navigation Graph + Smart Objects Registry
-    in Three.js Y-up coordinates! Every waypoint matches the exact Blender elevation!
+    Synchronized 3D A* Waypoint Navigation Graph for the Expanded Seamless Citadel!
+    Every stair waypoint sits EXACTLY on the flush tread slope (ZERO jumping or clipping!).
     """
-    # Waypoints in Blender (X, Y, Z) -> converted to Three.js [X, Z, -Y]
     raw_nodes = {
-        # Outer Tundra, Stream Pier, Standing Stones Shrine & Eastern Pine Woods Camp
-        "tundra_bridge_s":   (2.7, -40.5, ww.get_terrain_z(2.7, -40.5) + 0.08),
-        "tundra_bridge_mid": (2.7, -35.0, 0.65),
-        "tundra_bridge_n":   (2.2, -29.5, ww.get_terrain_z(2.2, -29.5) + 0.08),
-        "approach_mid":      (0.8, -21.0, ww.get_terrain_z(0.8, -21.0) + 0.08),
-        "tundra_windmill":   (-18.5, -39.5, ww.get_terrain_z(-18.5, -39.5) + 0.08),
-        "wheat_field":       (-27.5, -49.5, ww.get_terrain_z(-27.5, -49.5) + 0.08),
-        "fishing_pier":      (16.0, -30.5, 0.12),
-        "river_campfire":    (13.5, -26.5, ww.get_terrain_z(13.5, -26.5) + 0.08),
-        "tundra_watchtower": (21.5, -31.5, ww.get_terrain_z(21.5, -31.5) + 0.08),
-        "west_trail_s":      (-24.0, -18.0, ww.get_terrain_z(-24.0, -18.0) + 0.08),
-        "standing_stones":   (-42.0, 5.5, ww.get_terrain_z(-42.0, 5.5) + 0.25),
-        "east_trail_s":      (26.0, -12.0, ww.get_terrain_z(26.0, -12.0) + 0.08),
-        "woods_camp":        (41.5, 9.8, ww.get_terrain_z(41.5, 9.8) + 0.08),
+        # Outer Tundra, Stables, Bridge, Pier, Standing Stones, Sawmill & Cliff Vista
+        "tundra_bridge_s":   (2.5, -43.5, ww.get_terrain_z(2.5, -43.5) + 0.08),
+        "tundra_bridge_mid": (2.5, -38.0, 0.65),
+        "tundra_bridge_n":   (1.8, -32.2, ww.get_terrain_z(1.8, -32.2) + 0.08),
+        "approach_mid":      (0.0, -24.2, 0.74),
+        "gate_ramp_mid":     (0.0, -19.0, 1.88),
+        "stables_yard":      (-12.5, -24.5, ww.get_terrain_z(-12.5, -24.5) + 0.10),
+        "tundra_windmill":   (-20.0, -42.5, ww.get_terrain_z(-20.0, -42.5) + 0.08),
+        "wheat_field":       (-29.5, -52.5, ww.get_terrain_z(-29.5, -52.5) + 0.08),
+        "fishing_pier":      (16.0, -33.5, 0.12),
+        "river_campfire":    (13.5, -29.2, ww.get_terrain_z(13.5, -29.2) + 0.08),
+        "tundra_watchtower": (25.5, -31.5, ww.get_terrain_z(25.5, -31.5) + 0.08),
+        "west_trail_s":      (-34.0, -18.0, ww.get_terrain_z(-34.0, -18.0) + 0.08),
+        "standing_stones":   (-48.0, 9.5, ww.get_terrain_z(-48.0, 9.5) + 0.25),
+        "east_trail_s":      (34.0, -14.0, ww.get_terrain_z(34.0, -14.0) + 0.08),
+        "sawmill_yard":      (41.0, -4.2, ww.get_terrain_z(41.0, -4.2) + 0.08),
+        "woods_camp":        (47.5, 13.8, ww.get_terrain_z(47.5, 13.8) + 0.08),
+        "cliff_vista":       (43.5, 40.5, ww.get_terrain_z(43.5, 40.5) + 0.48),
 
-        # City Gate & Tier 1 Plains District (Z = 3.0)
-        "city_gate_out":     (0.0, -14.8, 2.85),
-        "city_gate_in":      (0.0, -9.2, 3.02),
-        "forge_yard":        (5.5, -6.2, 3.02),
-        "ulfrik_door_out":   (9.2, -5.8, 3.02),
-        "ulfrik_home_in":    (12.2, -5.8, 3.24),
-        "ulfrik_bed":        (14.5, -4.4, 3.24),
+        # City Gate & Expanded Tier 1 Plains District (Z = 3.02, Y in [-14..14])
+        "city_gate_out":     (0.0, -14.2, 3.02),
+        "city_gate_in":      (0.0, -10.5, 3.02),
+        "east_lane_s":       (9.5, -7.2, 3.02),
+        "forge_yard":        (11.0, -7.2, 3.02),
+        "ulfrik_door_out":   (17.1, -7.2, 3.02),
+        "ulfrik_home_in":    (20.6, -7.2, 3.24),
+        "ulfrik_bed":        (23.1, -5.6, 3.24),
 
-        "market_south":      (0.0, -3.5, 3.02),
-        "noticeboard_spot":  (3.8, -3.6, 3.02),
-        "market_well_w":     (-2.6, 1.0, 3.02),
-        "market_well_e":     (2.6, 1.0, 3.02),
-        "stall_produce":     (-3.6, 1.5, 3.02),
-        "stall_bakery":      (-3.5, 5.6, 3.02),
-        "stall_crafts":      (3.6, 1.2, 3.02),
+        "market_south":      (0.0, -4.8, 3.02),
+        "noticeboard_spot":  (4.8, -6.4, 3.02),
+        "market_well_w":     (-3.2, 1.5, 3.02),
+        "market_well_e":     (3.2, 1.5, 3.02),
+        "stall_produce":     (-5.4, 0.5, 3.02),
+        "stall_bakery":      (-5.2, 6.4, 3.02),
+        "stall_crafts":      (5.4, 0.5, 3.02),
+        "stall_herbs":       (5.2, 6.4, 3.02),
 
-        "astrid_door_out":   (-9.2, -5.2, 3.02),
-        "astrid_home_in":    (-12.4, -5.2, 3.24),
-        "astrid_bed":        (-14.8, -6.5, 3.24),
+        # West Residential & Bakery Lane (X ~ -13.. -16, completely open cobblestone street!)
+        "west_lane_s":       (-13.5, -7.8, 3.02),
+        "astrid_door_out":   (-16.6, -7.8, 3.02),
+        "astrid_home_in":    (-20.2, -7.8, 3.24),
+        "astrid_bed":        (-22.6, -9.2, 3.24),
 
-        "alden_door_out":    (-9.5, 3.6, 3.02),
-        "alden_home_in":     (-12.8, 3.6, 3.24),
-        "alden_bed":         (-15.5, 2.1, 3.24),
+        "west_lane_mid":     (-13.5, 0.8, 3.02),
+        "alden_door_out":    (-16.6, 0.8, 3.02),
+        "alden_home_in":     (-20.2, 0.8, 3.24),
+        "alden_bed":         (-22.6, -0.8, 3.24),
 
-        "tavern_firepit":    (4.6, 6.2, 3.02),
-        "tavern_door_out":   (8.5, 5.8, 3.02),
-        "tavern_inside":     (12.4, 5.8, 3.24),
-        "tavern_bar":        (15.2, 6.4, 3.24),
-        "freya_bed":         (17.2, 7.6, 3.24),
+        "west_lane_n":       (-13.5, 9.4, 3.02),
+        "bakery_door_out":   (-16.4, 9.4, 3.02),
+        "bakery_inside":     (-20.0, 9.4, 3.24),
 
-        "market_north":      (0.0, 8.2, 3.02),
-        "stair1_bot":        (0.0, 10.4, 3.05),
-        "stair1_mid":        (0.0, 13.5, 5.15),
-        "stair1_top":        (0.0, 16.8, 7.22),
+        # Northeast Tavern Quarter
+        "tavern_firepit":    (10.0, 7.6, 3.02),
+        "tavern_door_out":   (15.2, 7.6, 3.02),
+        "tavern_inside":     (19.2, 7.6, 3.24),
+        "tavern_bar":        (21.8, 8.2, 3.24),
+        "freya_bed":         (23.8, 9.4, 3.24),
 
-        # Tier 2 Wind District / Sacred Tree Plaza (Z = 7.2)
-        "plaza_south":       (0.0, 17.5, 7.22),
-        "plaza_west":        (-7.2, 23.6, 7.22),
-        "plaza_east":        (7.2, 23.6, 7.22),
-        "plaza_north":       (0.0, 30.2, 7.22),
-        "sacred_bench_sw":   (-5.4, 19.2, 7.22),
-        "sacred_bench_se":   (5.4, 19.2, 7.22),
-        "meadhall_front":    (9.4, 23.8, 7.22),
-        "soren_door_out":    (-9.2, 23.6, 7.22),
-        "soren_home_in":     (-12.6, 23.6, 7.45),
-        "soren_bed":         (-15.2, 21.8, 7.45),
+        # Seamless Stairway #1 (Exact linear tread slope Y=14..21, Z=3.02..7.22!)
+        "market_north":      (0.0, 11.2, 3.02),
+        "stair1_bot":        (0.0, 13.8, 3.02),
+        "stair1_mid":        (0.0, 17.5, 5.12),
+        "stair1_top":        (0.0, 21.3, 7.22),
 
-        "stair2_bot":        (0.0, 31.0, 7.24),
-        "stair2_mid":        (0.0, 34.4, 9.55),
-        "stair2_top":        (0.0, 37.8, 11.82),
+        # Expanded Tier 2 Wind District (Z = 7.22, Y in [21..41])
+        "plaza_south":       (0.0, 22.8, 7.22),
+        "plaza_west":        (-9.0, 31.0, 7.22),
+        "plaza_east":        (9.0, 31.0, 7.22),
+        "plaza_north":       (0.0, 39.2, 7.22),
+        "sacred_bench_sw":   (-5.5, 25.8, 7.22),
+        "sacred_bench_se":   (5.5, 25.8, 7.22),
+        "meadhall_front":    (13.8, 31.0, 7.22),
 
-        # Tier 3 Cloud District / Jarl's Keep Summit (Z = 11.8)
-        "keep_courtyard":    (0.0, 39.2, 11.82),
-        "keep_overlook_w":   (-8.2, 38.6, 11.82),
-        "keep_overlook_e":   (8.2, 38.6, 11.82),
-        "keep_porch":        (0.0, 41.0, 12.20),
+        "soren_door_out":    (-14.6, 26.6, 7.22),
+        "soren_home_in":     (-18.2, 26.6, 7.45),
+        "soren_bed":         (-20.9, 24.9, 7.45),
+
+        "temple_door_out":   (-14.6, 36.2, 7.22),
+        "temple_inside":     (-18.6, 36.2, 7.45),
+
+        # Seamless Stairway #2 (Exact linear tread slope Y=41..48, Z=7.22..11.82!)
+        "stair2_bot":        (0.0, 40.8, 7.22),
+        "stair2_mid":        (0.0, 44.5, 9.52),
+        "stair2_top":        (0.0, 48.3, 11.82),
+
+        # Expanded Tier 3 Cloud District & Walkable Dragonsreach Keep Interior (Z = 11.82 -> 12.34)
+        "keep_courtyard":    (0.0, 50.2, 11.82),
+        "keep_overlook_w":   (-11.0, 49.8, 11.82),
+        "keep_overlook_e":   (11.0, 49.8, 11.82),
+        "keep_porch":        (0.0, 52.6, 12.32),
+        "keep_entry":        (0.0, 55.6, 12.34),
+        "keep_hall_w":       (-2.6, 58.6, 12.34),
+        "keep_hall_e":       (2.6, 58.6, 12.34),
+        "keep_throne_front": (0.0, 62.2, 12.34),
+        "keep_throne":       (0.0, 64.45, 12.74),
+        "keep_war_table":    (-3.2, 63.6, 12.34),
+        "keep_feast_seat":   (3.6, 58.6, 12.34),
+        "balgruuf_chest":    (4.0, 62.5, 12.34),
+        "balgruuf_bed":      (5.6, 64.5, 12.34),
     }
 
     edges = [
@@ -349,8 +365,9 @@ def build_navgraph_json():
         ("tundra_bridge_s", "tundra_windmill"),
         ("tundra_windmill", "wheat_field"),
         ("tundra_windmill", "west_trail_s"),
-        ("west_trail_s", "approach_mid"),
+        ("west_trail_s", "stables_yard"),
         ("west_trail_s", "standing_stones"),
+        ("stables_yard", "approach_mid"),
         ("tundra_bridge_mid", "tundra_bridge_n"),
         ("tundra_bridge_n", "approach_mid"),
         ("tundra_bridge_n", "river_campfire"),
@@ -358,33 +375,49 @@ def build_navgraph_json():
         ("river_campfire", "tundra_watchtower"),
         ("tundra_watchtower", "east_trail_s"),
         ("east_trail_s", "approach_mid"),
-        ("east_trail_s", "woods_camp"),
-        ("approach_mid", "city_gate_out"),
+        ("east_trail_s", "sawmill_yard"),
+        ("sawmill_yard", "woods_camp"),
+        ("woods_camp", "cliff_vista"),
+        ("approach_mid", "gate_ramp_mid"),
+        ("gate_ramp_mid", "city_gate_out"),
         ("city_gate_out", "city_gate_in"),
-        ("city_gate_in", "forge_yard"),
         ("city_gate_in", "market_south"),
-        ("city_gate_in", "astrid_door_out"),
+        ("city_gate_in", "east_lane_s"),
+        ("city_gate_in", "west_lane_s"),
+        ("east_lane_s", "noticeboard_spot"),
+        ("east_lane_s", "forge_yard"),
         ("forge_yard", "ulfrik_door_out"),
-        ("forge_yard", "noticeboard_spot"),
         ("ulfrik_door_out", "ulfrik_home_in"),
         ("ulfrik_home_in", "ulfrik_bed"),
+        ("west_lane_s", "astrid_door_out"),
+        ("west_lane_s", "market_south"),
+        ("west_lane_s", "west_lane_mid"),
         ("astrid_door_out", "astrid_home_in"),
         ("astrid_home_in", "astrid_bed"),
-        ("astrid_door_out", "market_south"),
+        ("west_lane_mid", "alden_door_out"),
+        ("west_lane_mid", "stall_produce"),
+        ("west_lane_mid", "west_lane_n"),
+        ("alden_door_out", "alden_home_in"),
+        ("alden_home_in", "alden_bed"),
+        ("west_lane_n", "bakery_door_out"),
+        ("west_lane_n", "stall_bakery"),
+        ("west_lane_n", "market_north"),
+        ("bakery_door_out", "bakery_inside"),
         ("market_south", "noticeboard_spot"),
         ("market_south", "market_well_w"),
         ("market_south", "market_well_e"),
         ("noticeboard_spot", "stall_crafts"),
         ("market_well_w", "stall_produce"),
+        ("market_well_w", "stall_bakery"),
         ("market_well_w", "market_north"),
         ("stall_produce", "stall_bakery"),
-        ("stall_produce", "alden_door_out"),
-        ("alden_door_out", "alden_home_in"),
-        ("alden_home_in", "alden_bed"),
         ("stall_bakery", "market_north"),
         ("market_well_e", "stall_crafts"),
-        ("market_well_e", "tavern_firepit"),
+        ("market_well_e", "stall_herbs"),
         ("market_well_e", "market_north"),
+        ("stall_crafts", "stall_herbs"),
+        ("stall_herbs", "tavern_firepit"),
+        ("stall_herbs", "market_north"),
         ("tavern_firepit", "tavern_door_out"),
         ("tavern_firepit", "market_north"),
         ("tavern_door_out", "tavern_inside"),
@@ -399,9 +432,11 @@ def build_navgraph_json():
         ("sacred_bench_sw", "plaza_west"),
         ("sacred_bench_se", "plaza_east"),
         ("plaza_west", "soren_door_out"),
+        ("plaza_west", "temple_door_out"),
         ("plaza_west", "plaza_north"),
         ("soren_door_out", "soren_home_in"),
         ("soren_home_in", "soren_bed"),
+        ("temple_door_out", "temple_inside"),
         ("plaza_east", "meadhall_front"),
         ("plaza_east", "plaza_north"),
         ("plaza_north", "stair2_bot"),
@@ -411,48 +446,62 @@ def build_navgraph_json():
         ("keep_courtyard", "keep_overlook_w"),
         ("keep_courtyard", "keep_overlook_e"),
         ("keep_courtyard", "keep_porch"),
+        ("keep_porch", "keep_entry"),
+        ("keep_entry", "keep_hall_w"),
+        ("keep_entry", "keep_hall_e"),
+        ("keep_hall_w", "keep_throne_front"),
+        ("keep_hall_w", "keep_war_table"),
+        ("keep_hall_e", "keep_throne_front"),
+        ("keep_hall_e", "keep_feast_seat"),
+        ("keep_throne_front", "keep_throne"),
+        ("keep_throne_front", "keep_war_table"),
+        ("keep_throne_front", "balgruuf_chest"),
+        ("balgruuf_chest", "balgruuf_bed"),
     ]
 
     nodes_three = {nid: b2t(*pos) for nid, pos in raw_nodes.items()}
 
-    # Interactive Smart Objects & Doors Registry!
     doors = [
-        {"id": "Door_Blacksmith", "label": "Ulfrik's Cottage Door", "pos": b2t(9.9, -5.8, 3.2), "openAngle": 1.45},
-        {"id": "Door_Tavern",     "label": "Bannered Tavern Door",  "pos": b2t(9.2, 5.8, 3.2),  "openAngle": 1.45},
-        {"id": "Door_Astrid",     "label": "Astrid's Cottage Door", "pos": b2t(-10.2, -5.2, 3.2), "openAngle": 1.45},
-        {"id": "Door_Alden",      "label": "Alden's Cottage Door",  "pos": b2t(-10.7, 3.6, 3.2),  "openAngle": 1.45},
-        {"id": "Door_Soren",      "label": "Soren's Sanctuary Door","pos": b2t(-9.9, 23.6, 7.4),  "openAngle": 1.45},
+        {"id": "Door_Blacksmith", "label": "Ulfrik's Cottage Door",   "pos": b2t(18.0, -7.2, 3.2), "openAngle": 1.45},
+        {"id": "Door_Tavern",     "label": "Bannered Tavern Door",    "pos": b2t(16.0, 7.6, 3.2),  "openAngle": 1.45},
+        {"id": "Door_Astrid",     "label": "Astrid's Cottage Door",   "pos": b2t(-17.6, -7.8, 3.2),"openAngle": 1.45},
+        {"id": "Door_Alden",      "label": "Alden's Cottage Door",    "pos": b2t(-17.6, 0.8, 3.2), "openAngle": 1.45},
+        {"id": "Door_Bakery",     "label": "Whiterun Bakery Door",    "pos": b2t(-17.4, 9.4, 3.2), "openAngle": 1.45},
+        {"id": "Door_Soren",      "label": "Soren's Sanctuary Door",  "pos": b2t(-15.5, 26.6, 7.4),"openAngle": 1.45},
+        {"id": "Door_Temple",     "label": "Blossoming Temple Door",  "pos": b2t(-15.4, 36.2, 7.4),"openAngle": 1.45},
+        {"id": "Door_KeepL",      "label": "Dragonsreach Keep Door L","pos": b2t(-1.6, 54.0, 12.6),"openAngle": 1.45},
+        {"id": "Door_KeepR",      "label": "Dragonsreach Keep Door R","pos": b2t(1.6, 54.0, 12.6), "openAngle": -1.45},
     ]
 
     smart_objects = {
         "blacksmith_forge": {
             "label": "Blacksmith's Forge & Anvil",
             "waypoint": "forge_yard",
-            "facePos": b2t(7.4, -6.2, 3.8),
-            "district": "Plains District",
+            "facePos": b2t(13.4, -7.2, 3.8),
+            "district": "Forge Quarter",
             "affordances": ["work_forge", "warm_hands"],
             "anim": "Work",
         },
         "market_produce": {
             "label": "Market Produce Stall",
             "waypoint": "stall_produce",
-            "facePos": b2t(-5.6, 1.5, 3.9),
+            "facePos": b2t(-7.4, 0.5, 3.9),
             "district": "Market Square",
             "affordances": ["tend_stall", "get_food", "browse"],
             "anim": "Talk",
         },
         "market_bakery": {
-            "label": "Market Bakery Stall",
-            "waypoint": "stall_bakery",
-            "facePos": b2t(-5.4, 5.8, 3.9),
-            "district": "Market Square",
-            "affordances": ["get_food", "browse"],
+            "label": "Whiterun Hearth Bakery (Indoors — Fresh Bread & Oven)",
+            "waypoint": "bakery_inside",
+            "facePos": b2t(-21.8, 9.4, 3.9),
+            "district": "Hearth Bakery",
+            "affordances": ["get_food", "bake_bread", "warm_hands"],
             "anim": "PickUp",
         },
         "town_noticeboard": {
             "label": "Town Noticeboard",
             "waypoint": "noticeboard_spot",
-            "facePos": b2t(4.0, -2.4, 4.5),
+            "facePos": b2t(4.8, -5.2, 4.5),
             "district": "Market Square",
             "affordances": ["read_notes", "post_note"],
             "anim": "Observe",
@@ -460,7 +509,7 @@ def build_navgraph_json():
         "market_well": {
             "label": "Stone Town Well",
             "waypoint": "market_well_w",
-            "facePos": b2t(0.0, 1.0, 3.8),
+            "facePos": b2t(0.0, 1.5, 3.8),
             "district": "Market Square",
             "affordances": ["rest", "draw_water"],
             "anim": "Idle",
@@ -468,15 +517,15 @@ def build_navgraph_json():
         "tavern_firepit": {
             "label": "Tavern Outdoor Firepit & Benches",
             "waypoint": "tavern_firepit",
-            "facePos": b2t(6.2, 6.2, 3.5),
-            "district": "Plains District",
+            "facePos": b2t(11.8, 7.6, 3.5),
+            "district": "Tavern Quarter",
             "affordances": ["sit_and_warm", "eat_meal", "socialize"],
             "anim": "Sit",
         },
         "tavern_bar": {
             "label": "Bannered Tavern Bar & Hearth (Indoors)",
             "waypoint": "tavern_bar",
-            "facePos": b2t(14.2, 5.8, 4.0),
+            "facePos": b2t(20.8, 7.6, 4.0),
             "district": "Bannered Tavern",
             "affordances": ["tend_bar", "eat_meal", "drink_mead", "socialize"],
             "anim": "Work",
@@ -484,39 +533,79 @@ def build_navgraph_json():
         "sacred_tree_plaza": {
             "label": "Sacred Blossoming Tree Bench",
             "waypoint": "sacred_bench_sw",
-            "facePos": b2t(0.0, 23.6, 8.8),
+            "facePos": b2t(0.0, 31.0, 8.8),
             "district": "Wind District",
             "affordances": ["sit_and_reflect", "observe_nature", "socialize"],
             "anim": "Sit",
         },
+        "blossoming_temple": {
+            "label": "Temple of the Blossoming Grove (Indoors — Sanctuary & Healing)",
+            "waypoint": "temple_inside",
+            "facePos": b2t(-21.6, 36.2, 8.6),
+            "district": "Blossoming Temple",
+            "affordances": ["reflect", "pray", "brew_salve"],
+            "anim": "Observe",
+        },
         "meadhall_yard": {
-            "label": "Companions Mead Hall Terrace",
+            "label": "Companions Mead Hall & Training Yard",
             "waypoint": "meadhall_front",
-            "facePos": b2t(14.2, 23.8, 8.5),
+            "facePos": b2t(19.0, 31.0, 8.5),
             "district": "Wind District",
-            "affordances": ["observe", "patrol"],
+            "affordances": ["observe", "patrol", "train"],
             "anim": "Observe",
         },
         "keep_overlook": {
             "label": "Jarl's Keep Panoramic Overlook",
             "waypoint": "keep_overlook_w",
-            "facePos": b2t(-2.0, 10.0, 8.0),
+            "facePos": b2t(-2.0, 12.0, 8.0),
             "district": "Cloud District",
             "affordances": ["gaze_at_horizon", "patrol", "reflect"],
             "anim": "Observe",
         },
+        "jarl_throne": {
+            "label": "Dragonsreach High Throne (Indoors — Hold Court)",
+            "waypoint": "keep_throne",
+            "facePos": b2t(0.0, 56.0, 13.0),
+            "district": "Dragonsreach Keep",
+            "affordances": ["hold_court", "govern", "sit_and_reflect"],
+            "anim": "Sit",
+        },
+        "keep_war_table": {
+            "label": "Dragonsreach War & Hold Strategy Map Table (Indoors)",
+            "waypoint": "keep_war_table",
+            "facePos": b2t(-5.0, 63.8, 13.1),
+            "district": "Dragonsreach Keep",
+            "affordances": ["plan_defense", "study", "observe"],
+            "anim": "Observe",
+        },
+        "keep_feast_hall": {
+            "label": "Dragonsreach Great Hall Feast Table (Indoors)",
+            "waypoint": "keep_feast_seat",
+            "facePos": b2t(5.2, 58.6, 13.1),
+            "district": "Dragonsreach Keep",
+            "affordances": ["eat_meal", "drink_mead", "socialize"],
+            "anim": "Sit",
+        },
         "city_gate_post": {
             "label": "Main City Gate Guard Post",
             "waypoint": "city_gate_in",
-            "facePos": b2t(0.0, -24.0, 2.5),
+            "facePos": b2t(0.0, -28.0, 2.5),
             "district": "City Gate",
             "affordances": ["patrol", "watch_road"],
             "anim": "Observe",
         },
+        "whiterun_stables": {
+            "label": "Whiterun Stables (Outside Gate — Paid Stable Work +7g)",
+            "waypoint": "stables_yard",
+            "facePos": b2t(-16.0, -23.0, 1.8),
+            "district": "Whiterun Stables",
+            "affordances": ["tend_stables", "explore", "socialize"],
+            "anim": "Work",
+        },
         "tundra_stream_bridge": {
             "label": "Tundra Mountain Stream Bridge",
             "waypoint": "tundra_bridge_mid",
-            "facePos": b2t(-12.0, -35.0, 0.2),
+            "facePos": b2t(-12.0, -38.0, 0.2),
             "district": "Outer Tundra",
             "affordances": ["gather_herbs", "gaze_at_horizon", "wander"],
             "anim": "Observe",
@@ -524,7 +613,7 @@ def build_navgraph_json():
         "tundra_windmill": {
             "label": "Outer Farmstead & Windmill",
             "waypoint": "tundra_windmill",
-            "facePos": b2t(-26.0, -42.0, 3.0),
+            "facePos": b2t(-28.0, -45.0, 3.0),
             "district": "Outer Farmstead",
             "affordances": ["buy_wheat", "explore", "observe"],
             "anim": "Observe",
@@ -532,7 +621,7 @@ def build_navgraph_json():
         "wheat_field": {
             "label": "Golden Wheat Fields",
             "waypoint": "wheat_field",
-            "facePos": b2t(-28.0, -52.0, 1.0),
+            "facePos": b2t(-30.0, -55.0, 1.0),
             "district": "Outer Farmstead",
             "affordances": ["gather_wheat", "explore", "reflect"],
             "anim": "PickUp",
@@ -540,7 +629,7 @@ def build_navgraph_json():
         "fishing_pier": {
             "label": "Mountain Stream Fishing Pier",
             "waypoint": "fishing_pier",
-            "facePos": b2t(16.0, -36.0, -0.3),
+            "facePos": b2t(16.0, -39.0, -0.3),
             "district": "Riverbank",
             "affordances": ["fish", "gather_herbs", "explore"],
             "anim": "Work",
@@ -548,7 +637,7 @@ def build_navgraph_json():
         "river_campfire": {
             "label": "Riverside Traveler's Campfire",
             "waypoint": "river_campfire",
-            "facePos": b2t(13.4, -27.5, 0.5),
+            "facePos": b2t(13.4, -30.5, 0.5),
             "district": "Riverbank",
             "affordances": ["sit_and_warm", "eat_meal", "reflect"],
             "anim": "Sit",
@@ -556,15 +645,31 @@ def build_navgraph_json():
         "standing_stones": {
             "label": "Ancient Nordic Standing Stones Shrine",
             "waypoint": "standing_stones",
-            "facePos": b2t(-44.0, 8.0, 2.5),
+            "facePos": b2t(-50.0, 12.0, 2.5),
             "district": "Western Ridge",
             "affordances": ["explore", "reflect", "gather_herbs"],
             "anim": "Observe",
         },
+        "sawmill_job": {
+            "label": "East Valley Timber Sawmill (Paid Work: +8g & Planks)",
+            "waypoint": "sawmill_yard",
+            "facePos": b2t(44.0, -4.0, 1.5),
+            "district": "East Sawmill",
+            "affordances": ["work_sawmill", "chop_wood"],
+            "anim": "Work",
+        },
+        "cliff_vista": {
+            "label": "Highland Cliffside Vista Bench (Scenic Overlook)",
+            "waypoint": "cliff_vista",
+            "facePos": b2t(10.0, 95.0, 22.0),
+            "district": "Highland Vista",
+            "affordances": ["enjoy_view", "sit_and_reflect", "explore"],
+            "anim": "Sit",
+        },
         "woods_camp": {
             "label": "Eastern Pine Woods Timber Camp",
             "waypoint": "woods_camp",
-            "facePos": b2t(44.0, 12.0, 1.5),
+            "facePos": b2t(50.0, 16.0, 1.5),
             "district": "Eastern Woods",
             "affordances": ["chop_wood", "explore", "gather_herbs"],
             "anim": "Work",
@@ -572,35 +677,45 @@ def build_navgraph_json():
         "outer_watchtower": {
             "label": "Southeast Tundra Watchtower",
             "waypoint": "tundra_watchtower",
-            "facePos": b2t(28.0, -32.0, 4.0),
+            "facePos": b2t(32.0, -32.0, 4.0),
             "district": "Tundra Watch",
             "affordances": ["patrol", "gaze_at_horizon", "explore"],
             "anim": "Observe",
         },
-        # Personal Beds Inside Each Townsfolk's Walkable Home!
-        "bed_ulfrik": {"label": "Ulfrik's Bed (Indoors)", "waypoint": "ulfrik_bed", "facePos": b2t(12.0, -5.8, 3.6), "district": "Ulfrik's Cottage", "affordances": ["sleep"], "anim": "Sleep"},
-        "bed_astrid": {"label": "Astrid's Bed (Indoors)", "waypoint": "astrid_bed", "facePos": b2t(-12.0, -5.2, 3.6), "district": "Astrid's Cottage", "affordances": ["sleep"], "anim": "Sleep"},
-        "bed_alden":  {"label": "Alden's Bed (Indoors)",  "waypoint": "alden_bed",  "facePos": b2t(-12.0, 3.6, 3.6),  "district": "Alden's Cottage",  "affordances": ["sleep"], "anim": "Sleep"},
-        "bed_soren":  {"label": "Soren's Bed (Indoors)",  "waypoint": "soren_bed",  "facePos": b2t(-12.0, 23.6, 7.8), "district": "Soren's Sanctuary","affordances": ["sleep", "study"], "anim": "Sleep"},
-        "bed_freya":  {"label": "Freya's Bed (Tavern)",   "waypoint": "freya_bed",  "facePos": b2t(14.0, 5.8, 3.6),   "district": "Bannered Tavern",  "affordances": ["sleep"], "anim": "Sleep"},
+        # Personal Home Chests & Beds Inside Each Citizen's Own House!
+        "chest_ulfrik": {"label": "Ulfrik's Home Chest", "waypoint": "ulfrik_home_in", "facePos": b2t(21.5, -7.2, 3.6), "district": "Ulfrik's Home", "affordances": ["store_or_check_home"], "anim": "PickUp"},
+        "chest_astrid": {"label": "Astrid's Home Chest", "waypoint": "astrid_home_in", "facePos": b2t(-21.0, -7.8, 3.6), "district": "Astrid's Home", "affordances": ["store_or_check_home"], "anim": "PickUp"},
+        "chest_alden":  {"label": "Alden's Home Chest",  "waypoint": "alden_home_in",  "facePos": b2t(-21.0, 0.8, 3.6),  "district": "Alden's Home",  "affordances": ["store_or_check_home"], "anim": "PickUp"},
+        "chest_soren":  {"label": "Soren's Sanctuary Chest", "waypoint": "soren_home_in", "facePos": b2t(-19.2, 26.6, 7.8), "district": "Soren's Home", "affordances": ["store_or_check_home", "study"], "anim": "Observe"},
+        "chest_freya":    {"label": "Freya's Tavern Chest",    "waypoint": "tavern_inside",  "facePos": b2t(20.8, 7.6, 3.6),   "district": "Bannered Tavern",  "affordances": ["store_or_check_home"], "anim": "PickUp"},
+        "chest_balgruuf": {"label": "Jarl Balgruuf's Royal Chest","waypoint": "balgruuf_chest","facePos": b2t(5.6, 62.5, 12.8), "district": "Dragonsreach Keep","affordances": ["store_or_check_home"], "anim": "PickUp"},
+        "bed_ulfrik": {"label": "Ulfrik's Bed (Indoors)", "waypoint": "ulfrik_bed", "facePos": b2t(19.5, -7.2, 3.6), "district": "Ulfrik's Home", "affordances": ["sleep"], "anim": "Sleep"},
+        "bed_astrid": {"label": "Astrid's Bed (Indoors)", "waypoint": "astrid_bed", "facePos": b2t(-19.5, -7.8, 3.6), "district": "Astrid's Home", "affordances": ["sleep"], "anim": "Sleep"},
+        "bed_alden":  {"label": "Alden's Bed (Indoors)",  "waypoint": "alden_bed",  "facePos": b2t(-19.5, 0.8, 3.6),  "district": "Alden's Home",  "affordances": ["sleep"], "anim": "Sleep"},
+        "bed_soren":  {"label": "Soren's Bed (Indoors)",  "waypoint": "soren_bed",  "facePos": b2t(-17.8, 26.6, 7.8), "district": "Soren's Home",  "affordances": ["sleep", "study"], "anim": "Sleep"},
+        "bed_freya":  {"label": "Freya's Bed (Tavern)",   "waypoint": "freya_bed",  "facePos": b2t(20.0, 7.6, 3.6),   "district": "Bannered Tavern","affordances": ["sleep"], "anim": "Sleep"},
+        "bed_balgruuf":{"label": "Jarl Balgruuf's Royal Bed (Keep)","waypoint": "balgruuf_bed","facePos": b2t(3.5, 64.5, 12.9), "district": "Dragonsreach Keep","affordances": ["sleep"], "anim": "Sleep"},
     }
 
-    # Brazier light coordinates in Three.js space for dynamic dusk/night illumination & user clicking!
     braziers = [
-        {"id": "Brazier_GateL",      "pos": b2t(-3.2, -8.5, 4.3)},
-        {"id": "Brazier_GateR",      "pos": b2t(3.2, -8.5, 4.3)},
-        {"id": "Brazier_Stair1L",    "pos": b2t(-3.4, 10.2, 4.3)},
-        {"id": "Brazier_Stair1R",    "pos": b2t(3.4, 10.2, 4.3)},
-        {"id": "Brazier_PlazaL",     "pos": b2t(-4.8, 17.5, 8.5)},
-        {"id": "Brazier_PlazaR",     "pos": b2t(4.8, 17.5, 8.5)},
-        {"id": "Brazier_KeepStairL", "pos": b2t(-3.2, 31.0, 8.5)},
-        {"id": "Brazier_KeepStairR", "pos": b2t(3.2, 31.0, 8.5)},
-        {"id": "Brazier_KeepTopL",   "pos": b2t(-4.2, 38.2, 13.1)},
-        {"id": "Brazier_KeepTopR",   "pos": b2t(4.2, 38.2, 13.1)},
-        {"id": "Forge_Fire",         "pos": b2t(7.9, -6.2, 4.3)},
-        {"id": "Tavern_Firepit",     "pos": b2t(6.2, 6.2, 3.9)},
-        {"id": "StandingStones_Fire","pos": b2t(-44.0, 5.8, ww.get_terrain_z(-44.0, 5.8) + 1.65)},
-        {"id": "RiverCamp_Fire",     "pos": b2t(13.4, -27.5, ww.get_terrain_z(13.4, -27.5) + 0.55)},
+        {"id": "Brazier_GateL",      "pos": b2t(-3.6, -10.5, 4.3)},
+        {"id": "Brazier_GateR",      "pos": b2t(3.6, -10.5, 4.3)},
+        {"id": "Brazier_Stair1L",    "pos": b2t(-4.2, 13.0, 4.3)},
+        {"id": "Brazier_Stair1R",    "pos": b2t(4.2, 13.0, 4.3)},
+        {"id": "Brazier_PlazaL",     "pos": b2t(-4.8, 22.8, 8.5)},
+        {"id": "Brazier_PlazaR",     "pos": b2t(4.8, 22.8, 8.5)},
+        {"id": "Brazier_KeepStairL", "pos": b2t(-4.2, 40.0, 8.5)},
+        {"id": "Brazier_KeepStairR", "pos": b2t(4.2, 40.0, 8.5)},
+        {"id": "Brazier_KeepTopL",   "pos": b2t(-4.6, 49.4, 13.1)},
+        {"id": "Brazier_KeepTopR",   "pos": b2t(4.6, 49.4, 13.1)},
+        {"id": "Keep_Hearth",        "pos": b2t(0.0, 58.6, 13.0)},
+        {"id": "Brazier_Throne_L",   "pos": b2t(-2.5, 63.7, 13.6)},
+        {"id": "Brazier_Throne_R",   "pos": b2t(2.5, 63.7, 13.6)},
+        {"id": "Forge_Fire",         "pos": b2t(14.0, -7.2, 4.3)},
+        {"id": "Tavern_Firepit",     "pos": b2t(11.8, 7.6, 3.9)},
+        {"id": "Brazier_Stables",    "pos": b2t(-10.6, -26.0, ww.get_terrain_z(-10.6, -26.0) + 1.35)},
+        {"id": "StandingStones_Fire","pos": b2t(-50.0, 9.8, ww.get_terrain_z(-50.0, 9.8) + 1.65)},
+        {"id": "RiverCamp_Fire",     "pos": b2t(13.4, -30.5, ww.get_terrain_z(13.4, -30.5) + 0.55)},
     ]
 
     return {
@@ -613,12 +728,11 @@ def build_navgraph_json():
 
 
 def main():
-    # 1. Rebuild updated native whiterun_world.blend (with hollow interiors & hinged doors!)
     ww.clear_scene()
     col_land = ww.make_collection("01_Tundra_Landscape_And_Mountains")
     col_walls = ww.make_collection("02_City_Walls_And_Gate")
-    col_t1 = ww.make_collection("03_Tier1_Plains_Market_Forge_Tavern")
-    col_t2 = ww.make_collection("04_Tier2_Wind_SacredTree_MeadHall")
+    col_t1 = ww.make_collection("03_Tier1_Plains_Market_Forge_Tavern_Bakery")
+    col_t2 = ww.make_collection("04_Tier2_Wind_SacredTree_MeadHall_Temple")
     col_t3 = ww.make_collection("05_Tier3_Cloud_JarlsKeep")
     col_cam = ww.make_collection("06_Lighting_And_Cameras")
 
@@ -632,9 +746,9 @@ def main():
     ww.build_cameras(col_cam)
     ww.configure_render()
     bpy.ops.wm.save_as_mainfile(filepath=ww.BLEND_OUT)
-    print(f"UPDATED NATIVE BLEND WITH WALKABLE INTERIORS: {ww.BLEND_OUT}")
+    print(f"UPDATED EXPANDED NATIVE BLEND: {ww.BLEND_OUT}")
 
-    # 2. Rebuild cleanly with web-packed PBR textures & vertex-colored mountains for GLB export!
+    # Rebuild cleanly with web-packed PBR textures & vertex-colored mountains for GLB export!
     ww.clear_scene()
     col_land = ww.make_collection("Landscape")
     col_walls = ww.make_collection("Walls")
@@ -650,12 +764,10 @@ def main():
     ww.build_tier2_wind_district(col_t2, web_mats)
     ww.build_tier3_keep(col_t3, web_mats)
 
-    # Remove Blender lights (Three.js drives dynamic Day/Night lighting + flickering braziers!)
     for obj in list(bpy.data.objects):
         if obj.type == 'LIGHT':
             bpy.data.objects.remove(obj, do_unlink=True)
 
-    # Bake elevation colors into Whiterun_Valley_Terrain vertex colors + box UV all textured meshes
     terr = bpy.data.objects.get("Whiterun_Valley_Terrain")
     if terr:
         bake_terrain_vertex_colors(terr)
@@ -673,9 +785,8 @@ def main():
         export_yup=True,
     )
     kb = os.path.getsize(GLB_OUT) / 1024.0
-    print(f"EXPORTED WHITERUN WEB GLB: {GLB_OUT} ({kb:.1f} KB)")
+    print(f"EXPORTED EXPANDED WHITERUN WEB GLB: {GLB_OUT} ({kb:.1f} KB)")
 
-    # 3. Export synchronized 3D A* NavGraph & Smart Objects JSON
     nav_data = build_navgraph_json()
     with open(NAV_OUT, "w", encoding="utf-8") as f:
         json.dump(nav_data, f, indent=2)

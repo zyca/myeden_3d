@@ -3,6 +3,8 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { NavGraph } from './navGraph.js';
 import { TownsfolkAgent } from './TownsfolkAgent.js';
+import { enhanceWhiterunWorld } from './worldEnhancer.js';
+import { DragonController } from './DragonController.js';
 
 // ---------------------------------------------------------------------------
 // Core Three.js Renderer, Scene & Controls
@@ -86,7 +88,8 @@ sunLight.shadow.camera.left = -75;
 sunLight.shadow.camera.right = 75;
 sunLight.shadow.camera.top = 75;
 sunLight.shadow.camera.bottom = -75;
-sunLight.shadow.bias = -0.0005;
+sunLight.shadow.bias = -0.0004;
+sunLight.shadow.normalBias = 0.06;
 scene.add(sunLight);
 scene.add(sunLight.target);
 sunLight.target.position.set(0, 5, -18);
@@ -102,7 +105,7 @@ function buildAtmosphericParticles() {
   const petalMat = new THREE.MeshBasicMaterial({ color: 0xf6a8bf, side: THREE.DoubleSide, transparent: true, opacity: 0.85 });
   for (let i = 0; i < 42; i++) {
     const m = new THREE.Mesh(petalGeo, petalMat);
-    m.position.set((Math.random() - 0.5) * 14, 9.2 + Math.random() * 5.2, -23.6 + (Math.random() - 0.5) * 14);
+    m.position.set((Math.random() - 0.5) * 14, 9.2 + Math.random() * 5.2, -31.0 + (Math.random() - 0.5) * 14);
     scene.add(m);
     driftingPetals.push({
       mesh: m,
@@ -115,7 +118,7 @@ function buildAtmosphericParticles() {
   const sparkMat = new THREE.MeshBasicMaterial({ color: 0xffa630 });
   for (let i = 0; i < 18; i++) {
     const m = new THREE.Mesh(sparkGeo, sparkMat);
-    m.position.set(7.4 + (Math.random() - 0.5) * 0.8, 3.9 + Math.random() * 1.4, 6.2 + (Math.random() - 0.5) * 0.8);
+    m.position.set(14.0 + (Math.random() - 0.5) * 0.8, 3.9 + Math.random() * 1.4, 7.2 + (Math.random() - 0.5) * 0.8);
     scene.add(m);
     forgeSparks.push({
       mesh: m,
@@ -131,13 +134,18 @@ buildAtmosphericParticles();
 // Camera Presets (Including Expanded Outer Landmarks!)
 // ---------------------------------------------------------------------------
 const CAMERA_PRESETS = {
-  hero_vista:      { label: 'Hero Vista',      pos: [-11, 13.5, 52],    target: [0, 12.5, -24] },
-  market_square:   { label: 'Market & Forge',  pos: [-3.8, 6.2, 8.8],   target: [3.2, 5.2, -10] },
-  sacred_tree:     { label: 'Sacred Tree',     pos: [-8.5, 10.6, -15.5],target: [2.0, 12.5, -34] },
-  keep_balcony:    { label: 'Keep Overlook',   pos: [6.5, 15.8, -38.5], target: [-1.5, 4.0, 12] },
-  standing_stones: { label: 'Standing Stones', pos: [-54, 7.5, 4.5],    target: [-32, 5.0, -14] },
-  fishing_pier:    { label: 'River Pier',      pos: [24, 5.2, 42],      target: [12, 1.5, 28] },
-  follow_sel:      { label: 'Follow Being',    dynamic: 'follow' },
+  hero_vista:      { label: 'Hero Vista',      pos: [-14, 16.5, 64],    target: [0, 12.5, -28] },
+  aerial:          { label: 'Aerial City',     pos: [52, 42, 44],       target: [0, 6.5, -24] },
+  market_square:   { label: 'Market & Forge',  pos: [-1.5, 9.2, 9.8],   target: [1.5, 5.0, -16.0] },
+  sacred_tree:     { label: 'Sacred Tree',     pos: [-13.5, 13.5, -19], target: [0.5, 11.5, -42] },
+  throne_hall:     { label: 'Throne Hall',     pos: [-2.4, 15.2, -55.2],target: [0.2, 13.5, -64.8] },
+  sawmill:         { label: 'Sawmill',         pos: [54.0, 8.2, 16.0],  target: [43.0, 2.0, 4.0] },
+  cliff_vista:     { label: 'Cliff Vista',     pos: [51.5, 6.4, -35.5], target: [44.2, 3.8, -45.0] },
+  standing_stones: { label: 'Stones',          pos: [-62, 8.0, 2.5],    target: [-46, 4.0, -14] },
+  dragon_lair:     { label: 'Dragon Lair',     pos: [7.5, 41.2, -94.5], target: [16.5, 37.6, -113.2] },
+  follow_dragon:   { label: 'Fly Cam',         dynamic: 'dragon' },
+  face_closeup:    { label: 'Face',            dynamic: 'face' },
+  follow_sel:      { label: 'Follow',          dynamic: 'follow' },
   eye_pov:         { label: 'Eye-POV',         dynamic: 'eye' },
 };
 
@@ -153,7 +161,7 @@ function setCameraMode(key) {
     controls.target.set(...p.target);
     controls.enabled = true;
     controls.update();
-  } else if (p?.dynamic === 'follow') {
+  } else if (p?.dynamic === 'follow' || p?.dynamic === 'dragon') {
     controls.enabled = true;
   } else {
     controls.enabled = false;
@@ -174,18 +182,22 @@ setCameraMode('market_square');
 // World State & 5 Citizens
 // ---------------------------------------------------------------------------
 const TOWNSFOLK_SPECS = [
-  { id: 'ulfrik', name: 'Ulfrik', role: 'Master Blacksmith', color: '#e08b4f', modelUrl: '/models/townsfolk/ulfrik.glb', homeBed: 'bed_ulfrik', workplace: 'blacksmith_forge', startNode: 'forge_yard' },
-  { id: 'astrid', name: 'Astrid', role: 'Market Merchant',   color: '#e56b78', modelUrl: '/models/townsfolk/astrid.glb', homeBed: 'bed_astrid', workplace: 'market_produce',   startNode: 'stall_produce' },
-  { id: 'alden',  name: 'Alden',  role: 'Town Guard',        color: '#e6be53', modelUrl: '/models/townsfolk/alden.glb',  homeBed: 'bed_alden',  workplace: 'city_gate_post',   startNode: 'city_gate_in' },
-  { id: 'soren',  name: 'Soren',  role: 'Scholar & Herbalist',color: '#5ec98f', modelUrl: '/models/townsfolk/soren.glb',  homeBed: 'bed_soren',  workplace: 'sacred_tree_plaza',startNode: 'sacred_bench_sw' },
-  { id: 'freya',  name: 'Freya',  role: 'Tavern Keeper',     color: '#f0a65b', modelUrl: '/models/townsfolk/freya.glb',  homeBed: 'bed_freya',  workplace: 'tavern_bar',       startNode: 'tavern_firepit' },
+  { id: 'balgruuf', name: 'Jarl Balgruuf', role: 'Jarl of Whiterun', color: '#f5cf58', modelUrl: '/models/townsfolk/balgruuf.glb', homeBed: 'bed_balgruuf', homeChest: 'chest_balgruuf', workplace: 'jarl_throne', startNode: 'keep_throne' },
+  { id: 'ulfrik', name: 'Ulfrik', role: 'Master Blacksmith', color: '#e08b4f', modelUrl: '/models/townsfolk/ulfrik.glb', homeBed: 'bed_ulfrik', homeChest: 'chest_ulfrik', workplace: 'blacksmith_forge', startNode: 'forge_yard' },
+  { id: 'astrid', name: 'Astrid', role: 'Market Merchant',   color: '#e56b78', modelUrl: '/models/townsfolk/astrid.glb', homeBed: 'bed_astrid', homeChest: 'chest_astrid', workplace: 'market_produce',   startNode: 'stall_produce' },
+  { id: 'alden',  name: 'Alden',  role: 'Town Guard',        color: '#e6be53', modelUrl: '/models/townsfolk/alden.glb',  homeBed: 'bed_alden',  homeChest: 'chest_alden',  workplace: 'city_gate_post',   startNode: 'city_gate_in' },
+  { id: 'soren',  name: 'Soren',  role: 'Scholar & Herbalist',color: '#5ec98f', modelUrl: '/models/townsfolk/soren.glb',  homeBed: 'bed_soren',  homeChest: 'chest_soren',  workplace: 'sacred_tree_plaza',startNode: 'sacred_bench_sw' },
+  { id: 'freya',  name: 'Freya',  role: 'Tavern Keeper',     color: '#f0a65b', modelUrl: '/models/townsfolk/freya.glb',  homeBed: 'bed_freya',  homeChest: 'chest_freya',  workplace: 'tavern_bar',       startNode: 'tavern_firepit' },
 ];
 
 let navGraph = null;
+let worldAtmosphere = null;
+let dragonCtrl = null;
 let agents = [];
 let selectedAgentId = 'ulfrik';
 const doorControllers = [];
 const brazierLights = [];
+const indoorLights = [];
 let windowMaterials = [];
 let noticeboardNotes = [];
 let economyLog = [];
@@ -242,6 +254,24 @@ async function initWhiterun() {
       }
     });
     scene.add(worldGltf.scene);
+    worldAtmosphere = enhanceWhiterunWorld(worldGltf.scene, scene, navGraph);
+
+    loadingStatus.textContent = 'Awakening ancient Dragon & Mountaintop Word-Wall Lair…';
+    dragonCtrl = new DragonController(scene, {
+      onDragonEvent: (text) => {
+        showToast(`🐉 ${text}`);
+        fetch('/api/whiterun/event', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }),
+        }).catch(() => {});
+        for (const a of agents) {
+          if (a.currentAnim !== 'Sleep') a._raiseTrigger('world_event', text);
+        }
+      },
+    });
+    await dragonCtrl.load(gltfLoader, worldGltf.scene);
+    // Keep Dragon Lair preset synced to the exact raycast-seated summit height!
+    CAMERA_PRESETS.dragon_lair.pos = [dragonCtrl.lairGroup.position.x - 9.0, dragonCtrl.lairGroup.position.y + 6.4, dragonCtrl.lairGroup.position.z + 19.0];
+    CAMERA_PRESETS.dragon_lair.target = [dragonCtrl.lairGroup.position.x, dragonCtrl.lairGroup.position.y + 2.8, dragonCtrl.lairGroup.position.z];
 
     for (const d of navGraph.doors) {
       const pivot = worldGltf.scene.getObjectByName(d.id);
@@ -265,24 +295,38 @@ async function initWhiterun() {
       pt.position.copy(pos);
       scene.add(pt);
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({
-        map: glowTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
+        map: glowTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.45,
       }));
       sp.position.copy(pos);
-      sp.scale.set(1.9, 1.9, 1);
+      sp.scale.set(1.15, 1.15, 1);
       sp.userData.interactType = 'brazier';
       sp.userData.brazierId = b.id;
       scene.add(sp);
       brazierLights.push({ id: b.id, light: pt, sprite: sp, lit: true, baseEnergy: 16, phase: Math.random() * 6.28 });
     }
 
-    for (const [lx, ly, lz] of [[14.2, 5.4, -5.8], [13.2, 5.2, 5.8], [-13.5, 5.2, 5.2], [-14.2, 5.2, -3.6], [-13.8, 9.4, -23.6]]) {
-      const il = new THREE.PointLight(0xffb460, 8, 12, 1.5);
+    for (const [lx, ly, lz, kind] of [
+      [20.8, 5.4, -7.6, 'hall'], [23.2, 4.6, -9.2, 'hall'],  // Bannered Tavern
+      [21.5, 5.2, 7.2, 'cottage'],                           // Ulfrik's Cottage
+      [-21.0, 5.2, 7.8, 'cottage'],                          // Astrid's Cottage
+      [-21.0, 5.2, -0.8, 'cottage'],                         // Alden's Cottage
+      [-20.8, 5.2, -9.4, 'cottage'],                         // Whiterun Hearth Bakery
+      [-19.2, 9.4, -26.6, 'cottage'],                        // Soren's Sanctuary
+      [-19.2, 9.4, -36.2, 'hall'],                           // Temple of the Blossoming Grove
+      [0.0, 16.5, -58.6, 'hall'], [0.0, 16.5, -63.8, 'hall'],// Dragonsreach Great Hall & Throne
+      [-4.8, 15.6, -63.5, 'hall'], [5.2, 15.6, -63.5, 'cottage'],// War Table & Royal Bedchamber
+    ]) {
+      const il = new THREE.PointLight(0xffb562, 11, 13, 1.5);
       il.position.set(lx, ly, lz);
       scene.add(il);
+      indoorLights.push({ light: il, kind });
     }
 
-    loadingStatus.textContent = 'Awakening 5 citizens with persisted life stories & memories…';
-    agents = TOWNSFOLK_SPECS.map((s) => new TownsfolkAgent(s, navGraph));
+    loadingStatus.textContent = 'Awakening 6 citizens with homes, belongings & living minds…';
+    agents = TOWNSFOLK_SPECS.map((s) => new TownsfolkAgent(s, navGraph, {
+      onWorkComplete: handleWorkShiftComplete,
+      onChestArrive: handleChestInteract,
+    }));
     await Promise.all(agents.map((a) => a.load(gltfLoader, scene)));
 
     for (const a of agents) {
@@ -297,10 +341,37 @@ async function initWhiterun() {
     if (stResp && stResp.ok) {
       const data = await stResp.json();
       currentDay = data.day || 1;
+      if (typeof data.hour === 'number' && Number.isFinite(data.hour)) {
+        gameHour = ((data.hour % 24) + 24) % 24;
+      }
       noticeboardNotes = data.noticeboardNotes || [];
       economyLog = data.economyLog || [];
+      if (data.doors && typeof data.doors === 'object') {
+        for (const dc of doorControllers) {
+          if (typeof data.doors[dc.id] === 'boolean') dc.manualOpen = data.doors[dc.id];
+        }
+      }
+      if (data.braziers && typeof data.braziers === 'object') {
+        for (const br of brazierLights) {
+          if (typeof data.braziers[br.id] === 'boolean') br.lit = data.braziers[br.id];
+        }
+      }
+      if (data.dragon && dragonCtrl) {
+        dragonCtrl.hydrateSnapshot(data.dragon);
+      }
+      // First pass: restore positions/stats so chat_with paths resolve cleanly
       for (const a of agents) {
-        if (data.agents?.[a.id]) a.hydrateFromServer(data.agents[a.id]);
+        if (data.agents?.[a.id]) {
+          a.hydrateFromServer(data.agents[a.id], { restoreSpatial: true, allAgents: agents });
+          if (a.currentAnim !== 'Sleep' && gameHour >= 6.0 && gameHour < 20.0 && a.emotionalState?.mood?.startsWith('Dreaming')) {
+            const tone = a.emotionalState.mood.replace(/^Dreaming\s*·\s*/i, '').trim() || 'rested';
+            a.emotionalState.mood = `Woke ${tone}`;
+            a.emotion = a.emotionalState.mood;
+          }
+        }
+      }
+      if (data.lastSavedAt) {
+        showToast(`Resumed Whiterun · ${formatClock(gameHour)}`);
       }
     }
 
@@ -358,31 +429,165 @@ function updateDayNight(hour, elapsed) {
   skyUniforms.horizonColor.value.copy(new THREE.Color(0x182138)).lerp(new THREE.Color(0xd8ccb8), dayFactor).lerp(new THREE.Color(0xe68b4c), duskFactor * 0.78);
   scene.fog.color.copy(skyUniforms.horizonColor.value).lerp(skyUniforms.midColor.value, 0.35);
 
-  sunLight.intensity = 0.25 + dayFactor * 2.55;
-  sunLight.color.copy(new THREE.Color(0x7ea0e0)).lerp(new THREE.Color(0xfff1dc), dayFactor).lerp(new THREE.Color(0xff9c4a), duskFactor * 0.75);
-  hemiLight.intensity = 0.38 + dayFactor * 0.92;
+  sunLight.intensity = 0.22 + dayFactor * 2.58;
+  sunLight.color.copy(new THREE.Color(0x6e8fd4)).lerp(new THREE.Color(0xfff1dc), dayFactor).lerp(new THREE.Color(0xff9c4a), duskFactor * 0.75);
+  hemiLight.intensity = 0.20 + dayFactor * 1.08;
+
+  // Dim cottage interiors into warm candlelit night glow after dark!
+  for (const il of indoorLights) {
+    il.light.intensity = il.kind === 'cottage'
+      ? (2.2 + dayFactor * 9.5)
+      : (5.2 + dayFactor * 8.5);
+  }
 
   const nightGlow = 1.0 - dayFactor * 0.68;
   for (const b of brazierLights) {
     const flicker = 0.88 + 0.14 * Math.sin(elapsed * 7.5 + b.phase) + 0.08 * Math.sin(elapsed * 13.0 + b.phase);
     b.light.intensity = b.lit ? (b.baseEnergy * nightGlow * flicker) : 0;
     b.sprite.visible = b.lit;
-    const sc = 1.2 + 0.75 * nightGlow * flicker;
+    const sc = 0.78 + 0.42 * nightGlow * flicker;
     b.sprite.scale.set(sc, sc, 1);
   }
-  for (const wm of windowMaterials) wm.emissiveIntensity = 0.5 + 2.4 * nightGlow;
+  for (const wm of windowMaterials) wm.emissiveIntensity = 0.35 + 1.45 * nightGlow;
+  return dayFactor;
 }
 
 timeSlider.addEventListener('input', () => {
+  const prevHour = gameHour;
   gameHour = parseFloat(timeSlider.value);
   updateDayNight(gameHour, clock.elapsedTime);
+  // When scrubbing into late night, help awake citizens feel natural evening weariness promptly
+  if (gameHour >= 21.5 || gameHour < 5.0) {
+    for (const a of agents) {
+      if (a.currentAnim !== 'Sleep') a.drives.sleepiness = Math.max(a.drives.sleepiness, 58);
+    }
+  }
+  // When scrubbing from night directly to dawn/morning, refresh sleeping citizens so they wake with the sun
+  if ((prevHour >= 21.0 || prevHour < 5.5) && gameHour >= 6.0 && gameHour < 11.0) {
+    for (const a of agents) {
+      if (a.currentAnim === 'Sleep' || a.drives.sleepiness > 40) {
+        a.drives.sleepiness = Math.min(a.drives.sleepiness, 10);
+      }
+    }
+  }
+  persistWorldSnapshot();
 });
+
+// ---------------------------------------------------------------------------
+// Universal World Persistence Snapshot (Clock, Positions, Drives, Doors, Braziers, Dragon)
+// ---------------------------------------------------------------------------
+function buildWorldSnapshotPayload() {
+  const agentSnaps = {};
+  for (const a of agents) agentSnaps[a.id] = a.exportSnapshot();
+  const doors = {};
+  for (const dc of doorControllers) doors[dc.id] = Boolean(dc.manualOpen);
+  const braziers = {};
+  for (const br of brazierLights) braziers[br.id] = Boolean(br.lit);
+  return {
+    day: currentDay,
+    hour: gameHour,
+    doors,
+    braziers,
+    dragon: dragonCtrl?.loaded ? dragonCtrl.exportSnapshot() : null,
+    agents: agentSnaps,
+  };
+}
+
+let saveInFlight = false;
+function persistWorldSnapshot(useBeacon = false) {
+  if (!agents.length) return;
+  const payload = JSON.stringify(buildWorldSnapshotPayload());
+  if (useBeacon && navigator.sendBeacon) {
+    navigator.sendBeacon('/api/whiterun/snapshot', new Blob([payload], { type: 'application/json' }));
+    return;
+  }
+  if (saveInFlight) return;
+  saveInFlight = true;
+  fetch('/api/whiterun/snapshot', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: payload,
+    keepalive: true,
+  }).catch(() => {}).finally(() => { saveInFlight = false; });
+}
+
+window.addEventListener('pagehide', () => persistWorldSnapshot(true));
+window.addEventListener('beforeunload', () => persistWorldSnapshot(true));
 
 // ---------------------------------------------------------------------------
 // Cognitive Dispatchers: Conscious Mind | Default Mode Network | REM Sleep Dream
 // ---------------------------------------------------------------------------
 let simRunning = false;
 let llmBusy = false;
+
+async function handleWorkShiftComplete(agent, target) {
+  try {
+    const resp = await fetch('/api/whiterun/work_complete', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ agentId: agent.id, target, timeLabel: formatClock(gameHour), hunger: agent.drives.hunger }),
+    });
+    if (!resp.ok) return;
+    const data = await resp.json();
+    if (typeof data.gold === 'number') agent.gold = data.gold;
+    if (Array.isArray(data.inventory)) {
+      agent.inventory = [...data.inventory];
+      agent._updateCarriedProp();
+    }
+    if (Array.isArray(data.homeStorage)) agent.homeStorage = [...data.homeStorage];
+    if (typeof data.workShiftsToday === 'number') agent.workShiftsToday = data.workShiftsToday;
+    if (typeof data.hungerRestored === 'number' && data.hungerRestored > 0) {
+      agent.drives.hunger = Math.max(0, agent.drives.hunger - data.hungerRestored);
+      agent.drives.boredom = Math.max(0, agent.drives.boredom - 15);
+      if (agent.emotionalState) {
+        agent.emotionalState.valence = Math.min(100, agent.emotionalState.valence + 8);
+        agent.emotionalState.calmness = Math.min(100, agent.emotionalState.calmness + 4);
+      }
+    }
+    if (data.mode === 'work_shift') {
+      agent.drives.duty = Math.max(0, agent.drives.duty - 24);
+      agent.drives.boredom = Math.min(100, agent.drives.boredom + 22);
+      if (agent.emotionalState) {
+        agent.emotionalState.valence = Math.min(100, agent.emotionalState.valence + 5);
+      }
+    }
+    if (data.economyLog) economyLog = data.economyLog;
+    if (data.logMsg) showToast(`${data.mode === 'customer_meal' ? '🍲' : '⚒'} ${data.logMsg}`);
+    // Sync owner purse if a customer paid Freya or Astrid
+    if (data.mode === 'customer_meal') {
+      fetch('/api/whiterun/state').then((r) => r.ok ? r.json() : null).then((st) => {
+        if (st?.agents) for (const ag of agents) if (st.agents[ag.id]) ag.gold = st.agents[ag.id].gold;
+      }).catch(() => {});
+    }
+    renderRoster();
+    if (agent.id === selectedAgentId) renderInspector();
+  } catch (err) {
+    console.warn(`[WorkComplete ${agent.name}]`, err);
+  }
+}
+
+async function handleChestInteract(agent) {
+  try {
+    const resp = await fetch('/api/whiterun/chest_interact', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ agentId: agent.id, timeLabel: formatClock(gameHour) }),
+    });
+    if (!resp.ok) return;
+    const data = await resp.json();
+    if (Array.isArray(data.inventory)) {
+      agent.inventory = [...data.inventory];
+      agent._updateCarriedProp();
+    }
+    if (Array.isArray(data.homeStorage)) agent.homeStorage = [...data.homeStorage];
+    if (data.economyLog) economyLog = data.economyLog;
+    if (data.logMsg) showToast(`📦 ${data.logMsg}`);
+    renderRoster();
+    if (agent.id === selectedAgentId) renderInspector();
+  } catch (err) {
+    console.warn(`[ChestInteract ${agent.name}]`, err);
+  }
+}
 
 async function wakeConsciousMind(agent, triggerOverride = null) {
   if (llmBusy || agent.isThinking) return;
@@ -413,10 +618,18 @@ async function wakeConsciousMind(agent, triggerOverride = null) {
         hour: gameHour,
         day: currentDay,
         drives: agent.drives,
+        emotionalState: agent.emotionalState,
         currentGoal: activeGoal ? { summary: activeGoal.summary, status: activeGoal.status } : null,
-        locationLabel: `${agent.currentDistrict} (near ${agent.nav.nearestNodeId(agent.root.position)})`,
+        locationLabel: (() => {
+          const nearObj = agent._findClosestSmartObject();
+          return nearObj
+            ? `${nearObj.label} in ${agent.currentDistrict}`
+            : `${agent.currentDistrict} (near ${agent.nav.nearestNodeId(agent.root.position)})`;
+        })(),
         nearbyPeople: agent.describeNearbyPeople(agents),
         heardSpeech: heard,
+        conversationId: heard?.conversationId || agent.activeConversationId,
+        chatPartnerId: heard?.fromId || agent.conversationPartnerId,
       }),
     });
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
@@ -426,6 +639,12 @@ async function wakeConsciousMind(agent, triggerOverride = null) {
     if (decision.noticeboardNotes) { noticeboardNotes = decision.noticeboardNotes; renderNoticeboard(); }
     if (decision.economyLog) economyLog = decision.economyLog;
     if (decision.econLogMsg) showToast(`🪙 ${decision.econLogMsg}`);
+    // Sync peer-to-peer trade updates across all citizens if a trade happened
+    if (decision.economy_action?.type === 'trade_with') {
+      fetch('/api/whiterun/state').then((r) => r.ok ? r.json() : null).then((st) => {
+        if (st?.agents) for (const ag of agents) if (st.agents[ag.id]) ag.hydrateFromServer(st.agents[ag.id]);
+      }).catch(() => {});
+    }
   } catch (err) {
     console.error(`[Conscious ${agent.name}]`, err);
     showToast(`Mind hiccup (${agent.name}): ${err.message}`);
@@ -457,6 +676,7 @@ async function triggerDMN(agent) {
         timeLabel: formatClock(gameHour),
         locationLabel: agent.currentDistrict,
         drives: agent.drives,
+        emotionalState: agent.emotionalState,
       }),
     });
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
@@ -514,7 +734,7 @@ async function triggerSleepDream(agent) {
 function checkCognitiveQueue() {
   if (!simRunning || llmBusy || agents.length === 0) return;
 
-  const rank = { rem_sleep: 5, heard_speech: 4, drive_urgent: 3, world_event: 3, social_encounter: 2, dmn_idle: 2, plan_completed: 1 };
+  const rank = { drive_urgent: 6, rem_sleep: 5, heard_speech: 4, world_event: 4, social_encounter: 2, dmn_idle: 2, plan_completed: 2 };
   let candidate = null;
   let best = -1;
   for (const a of agents) {
@@ -532,7 +752,8 @@ function checkCognitiveQueue() {
   }
 
   const now = performance.now();
-  const stalest = [...agents].sort((a, b) => a.lastThoughtTime - b.lastThoughtTime)[0];
+  const awakeAgents = agents.filter((a) => !(a.currentAnim === 'Sleep' && a.hasDreamedThisSleep));
+  const stalest = [...awakeAgents].sort((a, b) => a.lastThoughtTime - b.lastThoughtTime)[0];
   if (stalest && now - stalest.lastThoughtTime > 24000) {
     if (stalest.currentAnim === 'Sleep') triggerSleepDream(stalest);
     else if (['Idle', 'Sit', 'Observe'].includes(stalest.currentAnim)) triggerDMN(stalest);
@@ -559,11 +780,18 @@ renderer.domElement.addEventListener('pointerup', (e) => {
     if (ud?.agentId) { selectAgent(ud.agentId); showToast(`Observing ${agents.find((a) => a.id === ud.agentId)?.name}`); return; }
     if (ud?.interactType === 'door') {
       const dc = doorControllers.find((d) => d.id === ud.doorId);
-      if (dc) { dc.manualOpen = !dc.manualOpen; showToast(`${dc.label}: ${dc.manualOpen ? 'Opened' : 'Closed'}`); return; }
+      if (dc) { dc.manualOpen = !dc.manualOpen; persistWorldSnapshot(); showToast(`${dc.label}: ${dc.manualOpen ? 'Opened' : 'Closed'}`); return; }
     }
     if (ud?.interactType === 'brazier') {
       const br = brazierLights.find((b) => b.id === ud.brazierId);
-      if (br) { br.lit = !br.lit; showToast(`${br.id.replace(/_/g, ' ')}: ${br.lit ? 'Lit 🔥' : 'Extinguished'}`); return; }
+      if (br) { br.lit = !br.lit; persistWorldSnapshot(); showToast(`${br.id.replace(/_/g, ' ')}: ${br.lit ? 'Lit 🔥' : 'Extinguished'}`); return; }
+    }
+    if (ud?.interactType === 'dragon' || ud?.interactType === 'dragon_lair') {
+      if (dragonCtrl) {
+        dragonCtrl.triggerFlight();
+        showToast(`🐉 ${dragonCtrl.getStatusLabel()}`);
+      }
+      return;
     }
     if (ud?.interactType === 'noticeboard') { switchTab('board'); showToast('Market Noticeboard opened'); return; }
   }
@@ -619,7 +847,7 @@ function renderInspector() {
   if (!a) return;
 
   document.getElementById('insp-name').textContent = a.name;
-  document.getElementById('insp-role').textContent = `${a.role} · ${a.emotion}`;
+  document.getElementById('insp-role').textContent = `${a.role} · ${a.emotionalState?.mood || a.emotion}`;
   document.getElementById('insp-purse').textContent = `🪙 ${a.gold}g`;
 
   const ms = document.getElementById('insp-mind-state');
@@ -640,6 +868,23 @@ function renderInspector() {
   setBar('social', a.drives.social);
   setBar('curiosity', a.drives.curiosity);
 
+  // Persistent Emotional State (心境 · Cetasika Affective Weather)
+  const em = a.emotionalState || { valence: 15, calmness: 60, warmth: 60, craving: 30, mood: a.emotion || 'Equanimous', moodCause: '' };
+  const valInt = Math.round(em.valence ?? 0);
+  const calmInt = Math.round(em.calmness ?? 60);
+  const warmInt = Math.round(em.warmth ?? 60);
+  const cravInt = Math.round(em.craving ?? 30);
+  document.getElementById('insp-mood-label').textContent = em.mood || 'Equanimous';
+  document.getElementById('insp-mood-cause').textContent = em.moodCause || 'Settled in Whiterun';
+  document.getElementById('bar-mood-valence').style.width = `${Math.max(0, Math.min(100, (valInt + 100) / 2))}%`;
+  document.getElementById('val-mood-valence').textContent = `${valInt > 0 ? '+' : ''}${valInt}`;
+  document.getElementById('bar-mood-calm').style.width = `${Math.max(0, Math.min(100, calmInt))}%`;
+  document.getElementById('val-mood-calm').textContent = calmInt;
+  document.getElementById('bar-mood-warmth').style.width = `${Math.max(0, Math.min(100, warmInt))}%`;
+  document.getElementById('val-mood-warmth').textContent = warmInt;
+  document.getElementById('bar-mood-craving').style.width = `${Math.max(0, Math.min(100, cravInt))}%`;
+  document.getElementById('val-mood-craving').textContent = cravInt;
+
   document.getElementById('insp-goal-primary').textContent = a.primaryGoal?.summary || 'Deciding next goal…';
   document.getElementById('insp-goal-step').textContent = a.activeStep
     ? `Subconscious (${a.stepPhase}): ${a.activeStep.action} → ${a.activeStep.target}`
@@ -653,17 +898,28 @@ function renderInspector() {
     intEl.classList.add('hidden');
   }
 
-  // Tab 1: Unified Mind Stream
+  // Tab 1: Five Aggregates Consciousness Stream (色 · 受 · 想 · 行 · 识)
+  const vedanaToneBadge = (tone) => {
+    if (tone === 'pleasant') return '<span class="vedana-pill pleasant">乐受</span>';
+    if (tone === 'unpleasant') return '<span class="vedana-pill unpleasant">苦受</span>';
+    if (tone === 'neutral') return '<span class="vedana-pill neutral">舍受</span>';
+    return '';
+  };
   const thBox = document.getElementById('tab-thoughts');
   thBox.innerHTML = a.thoughts.length ? a.thoughts.map((t) => `
     <div class="thought-card ${t.mode || ''}">
-      <div class="thought-meta"><span>${t.mode === 'dmn' ? '🧠 DMN' : t.mode === 'dream' ? '💤 REM DREAM' : `#${t.step}`} · ${t.emotion || ''} · ${t.goal_mode || ''}</span><span>${t.timeLabel || ''}</span></div>
-      ${t.visual_observation ? `<div class="thought-saw">${t.visual_observation}</div>` : ''}
-      <div class="thought-inner">“${t.inner_thought}”</div>
+      <div class="thought-meta"><span>${t.mode === 'dmn' ? '🧠 DMN · 想' : t.mode === 'dream' ? '💤 REM DREAM' : `#${t.step}`} · ${t.emotionalState?.mood || t.emotion || ''} · ${t.goal_mode || ''}</span><span>${t.timeLabel || ''}</span></div>
+      ${t.rupa_sense
+        ? `<div class="skandha-row"><span class="skandha-tag rupa">色</span> ${t.rupa_sense}</div>`
+        : (t.visual_observation ? `<div class="thought-saw">${t.visual_observation}</div>` : '')}
+      ${t.vedana_feeling ? `<div class="skandha-row"><span class="skandha-tag vedana">受</span>${vedanaToneBadge(t.vedana_tone)} ${t.vedana_feeling}</div>` : ''}
+      <div class="thought-inner">${t.sanna_thought ? `<span class="skandha-tag sanna">想</span> ` : ''}“${t.sanna_thought || t.inner_thought}”</div>
+      ${t.goal_summary && t.mode !== 'dmn' && t.mode !== 'dream' ? `<div class="skandha-row"><span class="skandha-tag sankhara">行</span> ${t.goal_summary}</div>` : ''}
+      ${t.vinnana_imprint ? `<div class="skandha-row imprint"><span class="skandha-tag vinnana">识</span> ${t.vinnana_imprint}</div>` : ''}
       ${t.econLogMsg ? `<div class="thought-econ">🪙 ${t.econLogMsg}</div>` : ''}
       ${t.speech ? `<div class="thought-speech">💬 “${t.speech}”</div>` : ''}
     </div>
-  `).join('') : `<div class="empty-msg">Press <strong>Start Living World</strong> or click <strong>⚡ Conscious / 🧠 DMN / 💤 Dream</strong> to observe ${a.name}'s mind.</div>`;
+  `).join('') : `<div class="empty-msg">Press <strong>Start Living World</strong> or click <strong>⚡ Conscious / 🧠 DMN / 💤 Dream</strong> to observe ${a.name}'s 色受想行识 mind stream.</div>`;
 
   // Tab 2: Default Mode Network & REM Dreams
   document.getElementById('tab-dmn').innerHTML = `
@@ -684,10 +940,12 @@ function renderInspector() {
     `).join('') : '<div class="empty-msg">Triggers automatically during quiet daytime idling—or click <strong>🧠 DMN</strong> below.</div>'}
   `;
 
-  // Tab 3: Seeded Life Story & Consolidated Long-Term Memories
+  // Tab 3: Seeded Life Story, Home Ownership & Consolidated Long-Term Memories
   const impEntries = Object.entries(a.impressions || {});
   document.getElementById('tab-life').innerHTML = `
-    <div class="section-title">LIFE STORY (AGE ${a.age})</div>
+    <div class="section-title">HOME &amp; PERSONAL SANCTUARY</div>
+    <div class="note-card"><div class="note-author">${a.homeName || a.homeBed}</div>Stored in Home Chest: ${a.homeStorage.length ? a.homeStorage.join(' · ') : 'Empty'}</div>
+    <div class="section-title" style="margin-top:6px">LIFE STORY (AGE ${a.age})</div>
     <div class="bio-text">${a.lifeStory || ''}</div>
     <div class="section-title" style="margin-top:6px">CONDENSED LONG-TERM MEMORIES</div>
     ${a.longTermMemories.map((m) => `<div class="note-card">${m}</div>`).join('')}
@@ -695,11 +953,13 @@ function renderInspector() {
     ${impEntries.length ? impEntries.map(([id, note]) => `<div class="note-card"><div class="note-author">${id.toUpperCase()}</div>${note}</div>`).join('') : '<div class="empty-msg">Neighbor impressions evolve as they converse.</div>'}
   `;
 
-  // Tab 4: Purse, Inventory & Town Economy Ledger
+  // Tab 4: Purse, Inventory, Home Chest & Town Economy Ledger
   document.getElementById('tab-economy').innerHTML = `
-    <div class="section-title">${a.name.toUpperCase()}'S PURSE &amp; CARRYING (${a.gold}g)</div>
+    <div class="section-title">${a.name.toUpperCase()}'S PURSE &amp; CARRYING (${a.gold}g · ${a.workShiftsToday} shifts today)</div>
     <div class="inv-chips">${a.inventory.length ? a.inventory.map((it) => `<span class="inv-chip">${it}</span>`).join('') : '<span class="empty-msg">Empty-handed</span>'}</div>
-    <div class="section-title" style="margin-top:8px">WHITERUN TRADE &amp; CRAFT LEDGER</div>
+    <div class="section-title" style="margin-top:8px">HOME CHEST BELONGINGS (${a.homeChest || 'chest'})</div>
+    <div class="inv-chips">${a.homeStorage.length ? a.homeStorage.map((it) => `<span class="inv-chip">${it}</span>`).join('') : '<span class="empty-msg">Chest is empty</span>'}</div>
+    <div class="section-title" style="margin-top:8px">WHITERUN WORK, CRAFT &amp; TRADE LEDGER</div>
     ${economyLog.map((e) => `<div class="note-card"><div class="note-author">${e.time}</div>${e.text}</div>`).join('') || '<div class="empty-msg">No transactions yet today.</div>'}
   `;
 }
@@ -709,6 +969,9 @@ function renderNoticeboard() {
   list.innerHTML = noticeboardNotes.map((n) => `
     <div class="note-card"><div class="note-author">Pinned by ${n.author}</div><div>${n.text}</div></div>
   `).join('') || '<div class="empty-msg">No notices pinned yet.</div>';
+  if (worldAtmosphere?.updateNoticeboardTexture) {
+    worldAtmosphere.updateNoticeboardTexture(noticeboardNotes);
+  }
 }
 
 function switchTab(tabName) {
@@ -722,10 +985,12 @@ const btnPlay = document.getElementById('btn-play-pause');
 const statusDot = document.getElementById('sim-status-dot');
 
 function setSimRunning(run) {
+  const wasRunning = simRunning;
   simRunning = run;
   statusDot.classList.toggle('live', run);
   btnPlay.classList.toggle('running', run);
   btnPlay.textContent = run ? '⏸ Pause World' : '▶ Start Living World';
+  if (wasRunning && !run) persistWorldSnapshot();
 }
 btnPlay.addEventListener('click', () => setSimRunning(!simRunning));
 
@@ -741,12 +1006,26 @@ document.getElementById('btn-trigger-dream').addEventListener('click', () => {
   const a = agents.find((x) => x.id === selectedAgentId);
   if (a) { switchTab('dmn'); triggerSleepDream(a); }
 });
+document.getElementById('btn-trigger-dragon').addEventListener('click', () => {
+  if (!dragonCtrl) return;
+  dragonCtrl.triggerFlight();
+  setCameraMode('follow_dragon');
+  showToast(`🐉 ${dragonCtrl.getStatusLabel()}`);
+});
 
 document.getElementById('btn-reset').addEventListener('click', async () => {
   setSimRunning(false);
   currentDay = 1;
   gameHour = 9.0;
   for (const a of agents) a.resetState();
+  for (const dc of doorControllers) dc.manualOpen = false;
+  for (const br of brazierLights) br.lit = true;
+  if (dragonCtrl) {
+    dragonCtrl.state = 'perched';
+    dragonCtrl.stateTimer = 0;
+    dragonCtrl.dragonRoot.position.copy(dragonCtrl.perchPos);
+    dragonCtrl.playAnimation('Perched_Idle', 0.0);
+  }
   await fetch('/api/whiterun/reset', { method: 'POST' }).catch(() => null);
   const stResp = await fetch('/api/whiterun/state').catch(() => null);
   if (stResp && stResp.ok) {
@@ -755,6 +1034,7 @@ document.getElementById('btn-reset').addEventListener('click', async () => {
     economyLog = d.economyLog || [];
     for (const a of agents) if (d.agents?.[a.id]) a.hydrateFromServer(d.agents[a.id]);
   }
+  persistWorldSnapshot();
   renderRoster();
   renderInspector();
   renderNoticeboard();
@@ -814,6 +1094,7 @@ const clock = new THREE.Clock();
 let uiAccum = 0;
 let eyeAccum = 0;
 let cogAccum = 0;
+let saveAccum = 0;
 
 function animate() {
   requestAnimationFrame(animate);
@@ -825,7 +1106,9 @@ function animate() {
     if (nextH >= 24.0) currentDay += 1;
     gameHour = nextH % 24.0;
   }
-  updateDayNight(gameHour, elapsed);
+  const dayFactor = updateDayNight(gameHour, elapsed);
+  if (worldAtmosphere) worldAtmosphere.update(dt, elapsed, dayFactor);
+  if (dragonCtrl) dragonCtrl.update(dt, elapsed, dayFactor, simRunning);
 
   // Drifting Gildergreen petals & Forge sparks
   for (const p of driftingPetals) {
@@ -840,7 +1123,7 @@ function animate() {
     s.mesh.position.x += s.vx * dt;
     s.mesh.position.z += s.vz * dt;
     if (s.mesh.position.y > 5.8) {
-      s.mesh.position.set(7.4 + (Math.random() - 0.5) * 0.7, 3.9, 6.2 + (Math.random() - 0.5) * 0.7);
+      s.mesh.position.set(14.0 + (Math.random() - 0.5) * 0.7, 3.9, 7.2 + (Math.random() - 0.5) * 0.7);
     }
   }
 
@@ -848,7 +1131,8 @@ function animate() {
 
   for (const dc of doorControllers) {
     let open = dc.manualOpen;
-    for (const a of agents) if (a.root.position.distanceTo(dc.worldPos) < 2.35) { open = true; break; }
+    const triggerDist = dc.id.startsWith('Door_Keep') ? 3.4 : 2.35;
+    for (const a of agents) if (a.root.position.distanceTo(dc.worldPos) < triggerDist) { open = true; break; }
     dc.currentAngle = THREE.MathUtils.lerp(dc.currentAngle, open ? dc.openAngle : 0, Math.min(1, dt * 5));
     dc.pivotObj.rotation.y = dc.baseRotY + dc.currentAngle;
   }
@@ -857,7 +1141,34 @@ function animate() {
   const selAgent = agents.find((a) => a.id === selectedAgentId);
   const preset = CAMERA_PRESETS[activeCamMode];
   if (preset?.dynamic === 'follow' && selAgent) {
-    controls.target.lerp(selAgent.root.position.clone().add(new THREE.Vector3(0, 1.4, 0)), Math.min(1, dt * 4));
+    const nearObj = selAgent._findClosestSmartObject();
+    const isIndoors = nearObj && /Indoors|Cottage|Tavern|Keep|Bed|Chest|Temple|Sanctuary/i.test(nearObj.label || '');
+    const followTarget = selAgent.root.position.clone().add(new THREE.Vector3(0, 1.38, 0));
+    const yaw = selAgent.root.rotation.y;
+    const dist = isIndoors ? 3.0 : 5.8;
+    const lift = isIndoors ? 1.45 : 3.1;
+    // Gently pull camera into an unobstructed over-shoulder vantage when switching/moving
+    const desiredCam = followTarget.clone().add(new THREE.Vector3(-Math.sin(yaw) * dist, lift, -Math.cos(yaw) * dist));
+    if (camera.position.distanceTo(followTarget) > (isIndoors ? 4.8 : 11.0) || camera.position.y < selAgent.root.position.y + 0.6) {
+      camera.position.lerp(desiredCam, Math.min(1, dt * 4.5));
+    }
+    controls.target.lerp(followTarget, Math.min(1, dt * 5.0));
+    controls.update();
+  } else if (preset?.dynamic === 'dragon' && dragonCtrl?.loaded) {
+    const dPos = dragonCtrl.getWorldPosition();
+    // Dragon local forward is -Z; chase from elevated rear-side angle framing full 20m wingspan & Whiterun below!
+    const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(dragonCtrl.dragonRoot.quaternion).normalize();
+    const side = new THREE.Vector3(1, 0, 0).applyQuaternion(dragonCtrl.dragonRoot.quaternion).normalize();
+    const desiredCam = dPos.clone().addScaledVector(fwd, -25.0).addScaledVector(side, 13.5).add(new THREE.Vector3(0, 8.5, 0));
+    camera.position.lerp(desiredCam, Math.min(1, dt * 3.0));
+    controls.target.lerp(dPos.clone().addScaledVector(fwd, 3.0), Math.min(1, dt * 4.2));
+    controls.update();
+  } else if (preset?.dynamic === 'face' && selAgent) {
+    const yaw = selAgent.root.rotation.y;
+    const faceTarget = selAgent.root.position.clone().add(new THREE.Vector3(0, 1.54, 0));
+    const desiredCam = faceTarget.clone().add(new THREE.Vector3(Math.sin(yaw) * 1.15, 0.08, Math.cos(yaw) * 1.15));
+    camera.position.lerp(desiredCam, Math.min(1, dt * 6));
+    controls.target.lerp(faceTarget, Math.min(1, dt * 8));
     controls.update();
   } else if (preset?.dynamic === 'eye' && selAgent) {
     selAgent.eyeCamera.aspect = window.innerWidth / window.innerHeight;
@@ -875,12 +1186,26 @@ function animate() {
   for (const a of agents) {
     const el = labelEls[a.id];
     if (!el) continue;
-    const proj = a.root.position.clone().add(new THREE.Vector3(0, 2.08, 0)).project(renderCam);
+    const worldPos = a.root.position.clone().add(new THREE.Vector3(0, 2.08, 0));
+    const camDist = renderCam.position.distanceTo(worldPos);
+    const proj = worldPos.project(renderCam);
     if (proj.z > 1.0 || renderCam === a.eyeCamera) { el.wrap.classList.add('hidden'); continue; }
     el.wrap.classList.remove('hidden');
-    el.wrap.style.left = `${(proj.x * 0.5 + 0.5) * window.innerWidth}px`;
-    el.wrap.style.top = `${(-proj.y * 0.5 + 0.5) * window.innerHeight}px`;
-    if (a.lastSpeech && a.speechTimer > 0) { el.speech.textContent = `“${a.lastSpeech}”`; el.speech.classList.remove('hidden'); }
+    let sx = (proj.x * 0.5 + 0.5) * window.innerWidth;
+    const sy = (-proj.y * 0.5 + 0.5) * window.innerHeight;
+    const isSpeaking = Boolean(a.lastSpeech && a.speechTimer > 0);
+    // Keep active speech bubbles safely inside open viewport (never clipped behind left/right HUD panels!)
+    if (hudVis && isSpeaking) {
+      const minX = 365;
+      const maxX = Math.max(minX + 120, window.innerWidth - 695);
+      sx = THREE.MathUtils.clamp(sx, minX, maxX);
+    }
+    el.wrap.style.left = `${sx}px`;
+    el.wrap.style.top = `${sy}px`;
+    // Softly dim distant/sleeping labels so indoor citizens don't clutter outdoor plazas
+    const isQuietFar = !isSpeaking && a.id !== selectedAgentId && (a.currentAnim === 'Sleep' || camDist > 42);
+    el.wrap.style.opacity = isQuietFar ? '0.32' : '1.0';
+    if (isSpeaking) { el.speech.textContent = `“${a.lastSpeech}”`; el.speech.classList.remove('hidden'); }
     else el.speech.classList.add('hidden');
   }
 
@@ -890,6 +1215,11 @@ function animate() {
   if (eyeAccum > 0.8 && agents.length) { eyeAccum = 0; refreshSelectedEyeCam(); }
   cogAccum += dt;
   if (cogAccum > 1.0) { cogAccum = 0; checkCognitiveQueue(); }
+  saveAccum += dt;
+  if (saveAccum > 4.0 && agents.length && (simRunning || dragonCtrl?.state === 'soaring')) {
+    saveAccum = 0;
+    persistWorldSnapshot();
+  }
 }
 
 window.addEventListener('resize', () => {

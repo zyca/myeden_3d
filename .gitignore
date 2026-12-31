@@ -28,5 +28,6 @@ dist-ssr
 __pycache__/
 *.pyc
 
-# Local runtime simulation state
+# Local runtime simulation state & JSONL logs
 data/whiterun_state.json
+data/logs/

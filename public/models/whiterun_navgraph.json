@@ -1,294 +1,404 @@
 {
   "nodes": {
     "tundra_bridge_s": [
-      2.7,
-      -0.386,
-      40.5
+      2.5,
+      -0.204,
+      43.5
     ],
     "tundra_bridge_mid": [
-      2.7,
+      2.5,
       0.65,
-      35.0
+      38.0
     ],
     "tundra_bridge_n": [
-      2.2,
-      -0.194,
-      29.5
+      1.8,
+      0.128,
+      32.2
     ],
     "approach_mid": [
-      0.8,
-      0.856,
-      21.0
+      0.0,
+      0.74,
+      24.2
+    ],
+    "gate_ramp_mid": [
+      0.0,
+      1.88,
+      19.0
+    ],
+    "stables_yard": [
+      -12.5,
+      1.789,
+      24.5
     ],
     "tundra_windmill": [
-      -18.5,
-      -1.427,
-      39.5
+      -20.0,
+      -1.429,
+      42.5
     ],
     "wheat_field": [
-      -27.5,
-      0.773,
-      49.5
+      -29.5,
+      0.691,
+      52.5
     ],
     "fishing_pier": [
       16.0,
       0.12,
-      30.5
+      33.5
     ],
     "river_campfire": [
       13.5,
-      0.314,
-      26.5
+      0.942,
+      29.2
     ],
     "tundra_watchtower": [
-      21.5,
-      -1.297,
+      25.5,
+      -0.621,
       31.5
     ],
     "west_trail_s": [
-      -24.0,
-      -0.775,
+      -34.0,
+      -0.316,
       18.0
     ],
     "standing_stones": [
-      -42.0,
-      -0.543,
-      -5.5
+      -48.0,
+      -0.435,
+      -9.5
     ],
     "east_trail_s": [
-      26.0,
-      0.666,
-      12.0
+      34.0,
+      0.864,
+      14.0
+    ],
+    "sawmill_yard": [
+      41.0,
+      0.488,
+      4.2
     ],
     "woods_camp": [
-      41.5,
-      0.19,
-      -9.8
+      47.5,
+      0.465,
+      -13.8
+    ],
+    "cliff_vista": [
+      43.5,
+      2.498,
+      -40.5
     ],
     "city_gate_out": [
       0.0,
-      2.85,
-      14.8
+      3.02,
+      14.2
     ],
     "city_gate_in": [
       0.0,
       3.02,
-      9.2
+      10.5
+    ],
+    "east_lane_s": [
+      9.5,
+      3.02,
+      7.2
     ],
     "forge_yard": [
-      5.5,
+      11.0,
       3.02,
-      6.2
+      7.2
     ],
     "ulfrik_door_out": [
-      9.2,
+      17.1,
       3.02,
-      5.8
+      7.2
     ],
     "ulfrik_home_in": [
-      12.2,
+      20.6,
       3.24,
-      5.8
+      7.2
     ],
     "ulfrik_bed": [
-      14.5,
+      23.1,
       3.24,
-      4.4
+      5.6
     ],
     "market_south": [
       0.0,
       3.02,
-      3.5
+      4.8
     ],
     "noticeboard_spot": [
-      3.8,
+      4.8,
       3.02,
-      3.6
+      6.4
     ],
     "market_well_w": [
-      -2.6,
-      3.02,
-      -1.0
-    ],
-    "market_well_e": [
-      2.6,
-      3.02,
-      -1.0
-    ],
-    "stall_produce": [
-      -3.6,
+      -3.2,
       3.02,
       -1.5
     ],
+    "market_well_e": [
+      3.2,
+      3.02,
+      -1.5
+    ],
+    "stall_produce": [
+      -5.4,
+      3.02,
+      -0.5
+    ],
     "stall_bakery": [
-      -3.5,
+      -5.2,
       3.02,
-      -5.6
-    ],
-    "stall_crafts": [
-      3.6,
-      3.02,
-      -1.2
-    ],
-    "astrid_door_out": [
-      -9.2,
-      3.02,
-      5.2
-    ],
-    "astrid_home_in": [
-      -12.4,
-      3.24,
-      5.2
-    ],
-    "astrid_bed": [
-      -14.8,
-      3.24,
-      6.5
-    ],
-    "alden_door_out": [
-      -9.5,
-      3.02,
-      -3.6
-    ],
-    "alden_home_in": [
-      -12.8,
-      3.24,
-      -3.6
-    ],
-    "alden_bed": [
-      -15.5,
-      3.24,
-      -2.1
-    ],
-    "tavern_firepit": [
-      4.6,
-      3.02,
-      -6.2
-    ],
-    "tavern_door_out": [
-      8.5,
-      3.02,
-      -5.8
-    ],
-    "tavern_inside": [
-      12.4,
-      3.24,
-      -5.8
-    ],
-    "tavern_bar": [
-      15.2,
-      3.24,
       -6.4
     ],
-    "freya_bed": [
-      17.2,
+    "stall_crafts": [
+      5.4,
+      3.02,
+      -0.5
+    ],
+    "stall_herbs": [
+      5.2,
+      3.02,
+      -6.4
+    ],
+    "west_lane_s": [
+      -13.5,
+      3.02,
+      7.8
+    ],
+    "astrid_door_out": [
+      -16.6,
+      3.02,
+      7.8
+    ],
+    "astrid_home_in": [
+      -20.2,
+      3.24,
+      7.8
+    ],
+    "astrid_bed": [
+      -22.6,
+      3.24,
+      9.2
+    ],
+    "west_lane_mid": [
+      -13.5,
+      3.02,
+      -0.8
+    ],
+    "alden_door_out": [
+      -16.6,
+      3.02,
+      -0.8
+    ],
+    "alden_home_in": [
+      -20.2,
+      3.24,
+      -0.8
+    ],
+    "alden_bed": [
+      -22.6,
+      3.24,
+      0.8
+    ],
+    "west_lane_n": [
+      -13.5,
+      3.02,
+      -9.4
+    ],
+    "bakery_door_out": [
+      -16.4,
+      3.02,
+      -9.4
+    ],
+    "bakery_inside": [
+      -20.0,
+      3.24,
+      -9.4
+    ],
+    "tavern_firepit": [
+      10.0,
+      3.02,
+      -7.6
+    ],
+    "tavern_door_out": [
+      15.2,
+      3.02,
+      -7.6
+    ],
+    "tavern_inside": [
+      19.2,
       3.24,
       -7.6
+    ],
+    "tavern_bar": [
+      21.8,
+      3.24,
+      -8.2
+    ],
+    "freya_bed": [
+      23.8,
+      3.24,
+      -9.4
     ],
     "market_north": [
       0.0,
       3.02,
-      -8.2
+      -11.2
     ],
     "stair1_bot": [
       0.0,
-      3.05,
-      -10.4
+      3.02,
+      -13.8
     ],
     "stair1_mid": [
       0.0,
-      5.15,
-      -13.5
+      5.12,
+      -17.5
     ],
     "stair1_top": [
       0.0,
       7.22,
-      -16.8
+      -21.3
     ],
     "plaza_south": [
       0.0,
       7.22,
-      -17.5
+      -22.8
     ],
     "plaza_west": [
-      -7.2,
+      -9.0,
       7.22,
-      -23.6
+      -31.0
     ],
     "plaza_east": [
-      7.2,
+      9.0,
       7.22,
-      -23.6
+      -31.0
     ],
     "plaza_north": [
       0.0,
       7.22,
-      -30.2
+      -39.2
     ],
     "sacred_bench_sw": [
-      -5.4,
+      -5.5,
       7.22,
-      -19.2
+      -25.8
     ],
     "sacred_bench_se": [
-      5.4,
+      5.5,
       7.22,
-      -19.2
+      -25.8
     ],
     "meadhall_front": [
-      9.4,
+      13.8,
       7.22,
-      -23.8
+      -31.0
     ],
     "soren_door_out": [
-      -9.2,
+      -14.6,
       7.22,
-      -23.6
+      -26.6
     ],
     "soren_home_in": [
-      -12.6,
+      -18.2,
       7.45,
-      -23.6
+      -26.6
     ],
     "soren_bed": [
-      -15.2,
+      -20.9,
       7.45,
-      -21.8
+      -24.9
+    ],
+    "temple_door_out": [
+      -14.6,
+      7.22,
+      -36.2
+    ],
+    "temple_inside": [
+      -18.6,
+      7.45,
+      -36.2
     ],
     "stair2_bot": [
       0.0,
-      7.24,
-      -31.0
+      7.22,
+      -40.8
     ],
     "stair2_mid": [
       0.0,
-      9.55,
-      -34.4
+      9.52,
+      -44.5
     ],
     "stair2_top": [
       0.0,
       11.82,
-      -37.8
+      -48.3
     ],
     "keep_courtyard": [
       0.0,
       11.82,
-      -39.2
+      -50.2
     ],
     "keep_overlook_w": [
-      -8.2,
+      -11.0,
       11.82,
-      -38.6
+      -49.8
     ],
     "keep_overlook_e": [
-      8.2,
+      11.0,
       11.82,
-      -38.6
+      -49.8
     ],
     "keep_porch": [
       0.0,
-      12.2,
-      -41.0
+      12.32,
+      -52.6
+    ],
+    "keep_entry": [
+      0.0,
+      12.34,
+      -55.6
+    ],
+    "keep_hall_w": [
+      -2.6,
+      12.34,
+      -58.6
+    ],
+    "keep_hall_e": [
+      2.6,
+      12.34,
+      -58.6
+    ],
+    "keep_throne_front": [
+      0.0,
+      12.34,
+      -62.2
+    ],
+    "keep_throne": [
+      0.0,
+      12.74,
+      -64.45
+    ],
+    "keep_war_table": [
+      -3.2,
+      12.34,
+      -63.6
+    ],
+    "keep_feast_seat": [
+      3.6,
+      12.34,
+      -58.6
+    ],
+    "balgruuf_chest": [
+      4.0,
+      12.34,
+      -62.5
+    ],
+    "balgruuf_bed": [
+      5.6,
+      12.34,
+      -64.5
     ]
   },
   "edges": [
@@ -310,11 +420,15 @@
     ],
     [
       "west_trail_s",
-      "approach_mid"
+      "stables_yard"
     ],
     [
       "west_trail_s",
       "standing_stones"
+    ],
+    [
+      "stables_yard",
+      "approach_mid"
     ],
     [
       "tundra_bridge_mid",
@@ -346,10 +460,22 @@
     ],
     [
       "east_trail_s",
+      "sawmill_yard"
+    ],
+    [
+      "sawmill_yard",
       "woods_camp"
     ],
     [
+      "woods_camp",
+      "cliff_vista"
+    ],
+    [
       "approach_mid",
+      "gate_ramp_mid"
+    ],
+    [
+      "gate_ramp_mid",
       "city_gate_out"
     ],
     [
@@ -358,23 +484,27 @@
     ],
     [
       "city_gate_in",
-      "forge_yard"
-    ],
-    [
-      "city_gate_in",
       "market_south"
     ],
     [
       "city_gate_in",
-      "astrid_door_out"
+      "east_lane_s"
+    ],
+    [
+      "city_gate_in",
+      "west_lane_s"
+    ],
+    [
+      "east_lane_s",
+      "noticeboard_spot"
+    ],
+    [
+      "east_lane_s",
+      "forge_yard"
     ],
     [
       "forge_yard",
       "ulfrik_door_out"
-    ],
-    [
-      "forge_yard",
-      "noticeboard_spot"
     ],
     [
       "ulfrik_door_out",
@@ -385,6 +515,18 @@
       "ulfrik_bed"
     ],
     [
+      "west_lane_s",
+      "astrid_door_out"
+    ],
+    [
+      "west_lane_s",
+      "market_south"
+    ],
+    [
+      "west_lane_s",
+      "west_lane_mid"
+    ],
+    [
       "astrid_door_out",
       "astrid_home_in"
     ],
@@ -393,8 +535,40 @@
       "astrid_bed"
     ],
     [
-      "astrid_door_out",
-      "market_south"
+      "west_lane_mid",
+      "alden_door_out"
+    ],
+    [
+      "west_lane_mid",
+      "stall_produce"
+    ],
+    [
+      "west_lane_mid",
+      "west_lane_n"
+    ],
+    [
+      "alden_door_out",
+      "alden_home_in"
+    ],
+    [
+      "alden_home_in",
+      "alden_bed"
+    ],
+    [
+      "west_lane_n",
+      "bakery_door_out"
+    ],
+    [
+      "west_lane_n",
+      "stall_bakery"
+    ],
+    [
+      "west_lane_n",
+      "market_north"
+    ],
+    [
+      "bakery_door_out",
+      "bakery_inside"
     ],
     [
       "market_south",
@@ -418,23 +592,15 @@
     ],
     [
       "market_well_w",
+      "stall_bakery"
+    ],
+    [
+      "market_well_w",
       "market_north"
     ],
     [
       "stall_produce",
       "stall_bakery"
-    ],
-    [
-      "stall_produce",
-      "alden_door_out"
-    ],
-    [
-      "alden_door_out",
-      "alden_home_in"
-    ],
-    [
-      "alden_home_in",
-      "alden_bed"
     ],
     [
       "stall_bakery",
@@ -446,10 +612,22 @@
     ],
     [
       "market_well_e",
-      "tavern_firepit"
+      "stall_herbs"
     ],
     [
       "market_well_e",
+      "market_north"
+    ],
+    [
+      "stall_crafts",
+      "stall_herbs"
+    ],
+    [
+      "stall_herbs",
+      "tavern_firepit"
+    ],
+    [
+      "stall_herbs",
       "market_north"
     ],
     [
@@ -510,6 +688,10 @@
     ],
     [
       "plaza_west",
+      "temple_door_out"
+    ],
+    [
+      "plaza_west",
       "plaza_north"
     ],
     [
@@ -519,6 +701,10 @@
     [
       "soren_home_in",
       "soren_bed"
+    ],
+    [
+      "temple_door_out",
+      "temple_inside"
     ],
     [
       "plaza_east",
@@ -555,6 +741,50 @@
     [
       "keep_courtyard",
       "keep_porch"
+    ],
+    [
+      "keep_porch",
+      "keep_entry"
+    ],
+    [
+      "keep_entry",
+      "keep_hall_w"
+    ],
+    [
+      "keep_entry",
+      "keep_hall_e"
+    ],
+    [
+      "keep_hall_w",
+      "keep_throne_front"
+    ],
+    [
+      "keep_hall_w",
+      "keep_war_table"
+    ],
+    [
+      "keep_hall_e",
+      "keep_throne_front"
+    ],
+    [
+      "keep_hall_e",
+      "keep_feast_seat"
+    ],
+    [
+      "keep_throne_front",
+      "keep_throne"
+    ],
+    [
+      "keep_throne_front",
+      "keep_war_table"
+    ],
+    [
+      "keep_throne_front",
+      "balgruuf_chest"
+    ],
+    [
+      "balgruuf_chest",
+      "balgruuf_bed"
     ]
   ],
   "doors": [
@@ -562,9 +792,9 @@
       "id": "Door_Blacksmith",
       "label": "Ulfrik's Cottage Door",
       "pos": [
-        9.9,
+        18.0,
         3.2,
-        5.8
+        7.2
       ],
       "openAngle": 1.45
     },
@@ -572,9 +802,9 @@
       "id": "Door_Tavern",
       "label": "Bannered Tavern Door",
       "pos": [
-        9.2,
+        16.0,
         3.2,
-        -5.8
+        -7.6
       ],
       "openAngle": 1.45
     },
@@ -582,9 +812,9 @@
       "id": "Door_Astrid",
       "label": "Astrid's Cottage Door",
       "pos": [
-        -10.2,
+        -17.6,
         3.2,
-        5.2
+        7.8
       ],
       "openAngle": 1.45
     },
@@ -592,9 +822,19 @@
       "id": "Door_Alden",
       "label": "Alden's Cottage Door",
       "pos": [
-        -10.7,
+        -17.6,
         3.2,
-        -3.6
+        -0.8
+      ],
+      "openAngle": 1.45
+    },
+    {
+      "id": "Door_Bakery",
+      "label": "Whiterun Bakery Door",
+      "pos": [
+        -17.4,
+        3.2,
+        -9.4
       ],
       "openAngle": 1.45
     },
@@ -602,11 +842,41 @@
       "id": "Door_Soren",
       "label": "Soren's Sanctuary Door",
       "pos": [
-        -9.9,
+        -15.5,
         7.4,
-        -23.6
+        -26.6
       ],
       "openAngle": 1.45
+    },
+    {
+      "id": "Door_Temple",
+      "label": "Blossoming Temple Door",
+      "pos": [
+        -15.4,
+        7.4,
+        -36.2
+      ],
+      "openAngle": 1.45
+    },
+    {
+      "id": "Door_KeepL",
+      "label": "Dragonsreach Keep Door L",
+      "pos": [
+        -1.6,
+        12.6,
+        -54.0
+      ],
+      "openAngle": 1.45
+    },
+    {
+      "id": "Door_KeepR",
+      "label": "Dragonsreach Keep Door R",
+      "pos": [
+        1.6,
+        12.6,
+        -54.0
+      ],
+      "openAngle": -1.45
     }
   ],
   "smartObjects": {
@@ -614,11 +884,11 @@
       "label": "Blacksmith's Forge & Anvil",
       "waypoint": "forge_yard",
       "facePos": [
-        7.4,
+        13.4,
         3.8,
-        6.2
+        7.2
       ],
-      "district": "Plains District",
+      "district": "Forge Quarter",
       "affordances": [
         "work_forge",
         "warm_hands"
@@ -629,9 +899,9 @@
       "label": "Market Produce Stall",
       "waypoint": "stall_produce",
       "facePos": [
-        -5.6,
+        -7.4,
         3.9,
-        -1.5
+        -0.5
       ],
       "district": "Market Square",
       "affordances": [
@@ -642,17 +912,18 @@
       "anim": "Talk"
     },
     "market_bakery": {
-      "label": "Market Bakery Stall",
-      "waypoint": "stall_bakery",
+      "label": "Whiterun Hearth Bakery (Indoors \u2014 Fresh Bread & Oven)",
+      "waypoint": "bakery_inside",
       "facePos": [
-        -5.4,
+        -21.8,
         3.9,
-        -5.8
+        -9.4
       ],
-      "district": "Market Square",
+      "district": "Hearth Bakery",
       "affordances": [
         "get_food",
-        "browse"
+        "bake_bread",
+        "warm_hands"
       ],
       "anim": "PickUp"
     },
@@ -660,9 +931,9 @@
       "label": "Town Noticeboard",
       "waypoint": "noticeboard_spot",
       "facePos": [
-        4.0,
+        4.8,
         4.5,
-        2.4
+        5.2
       ],
       "district": "Market Square",
       "affordances": [
@@ -677,7 +948,7 @@
       "facePos": [
         0.0,
         3.8,
-        -1.0
+        -1.5
       ],
       "district": "Market Square",
       "affordances": [
@@ -690,11 +961,11 @@
       "label": "Tavern Outdoor Firepit & Benches",
       "waypoint": "tavern_firepit",
       "facePos": [
-        6.2,
+        11.8,
         3.5,
-        -6.2
+        -7.6
       ],
-      "district": "Plains District",
+      "district": "Tavern Quarter",
       "affordances": [
         "sit_and_warm",
         "eat_meal",
@@ -706,9 +977,9 @@
       "label": "Bannered Tavern Bar & Hearth (Indoors)",
       "waypoint": "tavern_bar",
       "facePos": [
-        14.2,
+        20.8,
         4.0,
-        -5.8
+        -7.6
       ],
       "district": "Bannered Tavern",
       "affordances": [
@@ -725,7 +996,7 @@
       "facePos": [
         0.0,
         8.8,
-        -23.6
+        -31.0
       ],
       "district": "Wind District",
       "affordances": [
@@ -735,18 +1006,35 @@
       ],
       "anim": "Sit"
     },
+    "blossoming_temple": {
+      "label": "Temple of the Blossoming Grove (Indoors \u2014 Sanctuary & Healing)",
+      "waypoint": "temple_inside",
+      "facePos": [
+        -21.6,
+        8.6,
+        -36.2
+      ],
+      "district": "Blossoming Temple",
+      "affordances": [
+        "reflect",
+        "pray",
+        "brew_salve"
+      ],
+      "anim": "Observe"
+    },
     "meadhall_yard": {
-      "label": "Companions Mead Hall Terrace",
+      "label": "Companions Mead Hall & Training Yard",
       "waypoint": "meadhall_front",
       "facePos": [
-        14.2,
+        19.0,
         8.5,
-        -23.8
+        -31.0
       ],
       "district": "Wind District",
       "affordances": [
         "observe",
-        "patrol"
+        "patrol",
+        "train"
       ],
       "anim": "Observe"
     },
@@ -756,7 +1044,7 @@
       "facePos": [
         -2.0,
         8.0,
-        -10.0
+        -12.0
       ],
       "district": "Cloud District",
       "affordances": [
@@ -766,13 +1054,61 @@
       ],
       "anim": "Observe"
     },
+    "jarl_throne": {
+      "label": "Dragonsreach High Throne (Indoors \u2014 Hold Court)",
+      "waypoint": "keep_throne",
+      "facePos": [
+        0.0,
+        13.0,
+        -56.0
+      ],
+      "district": "Dragonsreach Keep",
+      "affordances": [
+        "hold_court",
+        "govern",
+        "sit_and_reflect"
+      ],
+      "anim": "Sit"
+    },
+    "keep_war_table": {
+      "label": "Dragonsreach War & Hold Strategy Map Table (Indoors)",
+      "waypoint": "keep_war_table",
+      "facePos": [
+        -5.0,
+        13.1,
+        -63.8
+      ],
+      "district": "Dragonsreach Keep",
+      "affordances": [
+        "plan_defense",
+        "study",
+        "observe"
+      ],
+      "anim": "Observe"
+    },
+    "keep_feast_hall": {
+      "label": "Dragonsreach Great Hall Feast Table (Indoors)",
+      "waypoint": "keep_feast_seat",
+      "facePos": [
+        5.2,
+        13.1,
+        -58.6
+      ],
+      "district": "Dragonsreach Keep",
+      "affordances": [
+        "eat_meal",
+        "drink_mead",
+        "socialize"
+      ],
+      "anim": "Sit"
+    },
     "city_gate_post": {
       "label": "Main City Gate Guard Post",
       "waypoint": "city_gate_in",
       "facePos": [
         0.0,
         2.5,
-        24.0
+        28.0
       ],
       "district": "City Gate",
       "affordances": [
@@ -781,13 +1117,29 @@
       ],
       "anim": "Observe"
     },
+    "whiterun_stables": {
+      "label": "Whiterun Stables (Outside Gate \u2014 Paid Stable Work +7g)",
+      "waypoint": "stables_yard",
+      "facePos": [
+        -16.0,
+        1.8,
+        23.0
+      ],
+      "district": "Whiterun Stables",
+      "affordances": [
+        "tend_stables",
+        "explore",
+        "socialize"
+      ],
+      "anim": "Work"
+    },
     "tundra_stream_bridge": {
       "label": "Tundra Mountain Stream Bridge",
       "waypoint": "tundra_bridge_mid",
       "facePos": [
         -12.0,
         0.2,
-        35.0
+        38.0
       ],
       "district": "Outer Tundra",
       "affordances": [
@@ -801,9 +1153,9 @@
       "label": "Outer Farmstead & Windmill",
       "waypoint": "tundra_windmill",
       "facePos": [
-        -26.0,
+        -28.0,
         3.0,
-        42.0
+        45.0
       ],
       "district": "Outer Farmstead",
       "affordances": [
@@ -817,9 +1169,9 @@
       "label": "Golden Wheat Fields",
       "waypoint": "wheat_field",
       "facePos": [
-        -28.0,
+        -30.0,
         1.0,
-        52.0
+        55.0
       ],
       "district": "Outer Farmstead",
       "affordances": [
@@ -835,7 +1187,7 @@
       "facePos": [
         16.0,
         -0.3,
-        36.0
+        39.0
       ],
       "district": "Riverbank",
       "affordances": [
@@ -851,7 +1203,7 @@
       "facePos": [
         13.4,
         0.5,
-        27.5
+        30.5
       ],
       "district": "Riverbank",
       "affordances": [
@@ -865,9 +1217,9 @@
       "label": "Ancient Nordic Standing Stones Shrine",
       "waypoint": "standing_stones",
       "facePos": [
-        -44.0,
+        -50.0,
         2.5,
-        -8.0
+        -12.0
       ],
       "district": "Western Ridge",
       "affordances": [
@@ -877,13 +1229,44 @@
       ],
       "anim": "Observe"
     },
+    "sawmill_job": {
+      "label": "East Valley Timber Sawmill (Paid Work: +8g & Planks)",
+      "waypoint": "sawmill_yard",
+      "facePos": [
+        44.0,
+        1.5,
+        4.0
+      ],
+      "district": "East Sawmill",
+      "affordances": [
+        "work_sawmill",
+        "chop_wood"
+      ],
+      "anim": "Work"
+    },
+    "cliff_vista": {
+      "label": "Highland Cliffside Vista Bench (Scenic Overlook)",
+      "waypoint": "cliff_vista",
+      "facePos": [
+        10.0,
+        22.0,
+        -95.0
+      ],
+      "district": "Highland Vista",
+      "affordances": [
+        "enjoy_view",
+        "sit_and_reflect",
+        "explore"
+      ],
+      "anim": "Sit"
+    },
     "woods_camp": {
       "label": "Eastern Pine Woods Timber Camp",
       "waypoint": "woods_camp",
       "facePos": [
-        44.0,
+        50.0,
         1.5,
-        -12.0
+        -16.0
       ],
       "district": "Eastern Woods",
       "affordances": [
@@ -897,7 +1280,7 @@
       "label": "Southeast Tundra Watchtower",
       "waypoint": "tundra_watchtower",
       "facePos": [
-        28.0,
+        32.0,
         4.0,
         32.0
       ],
@@ -909,15 +1292,100 @@
       ],
       "anim": "Observe"
     },
+    "chest_ulfrik": {
+      "label": "Ulfrik's Home Chest",
+      "waypoint": "ulfrik_home_in",
+      "facePos": [
+        21.5,
+        3.6,
+        7.2
+      ],
+      "district": "Ulfrik's Home",
+      "affordances": [
+        "store_or_check_home"
+      ],
+      "anim": "PickUp"
+    },
+    "chest_astrid": {
+      "label": "Astrid's Home Chest",
+      "waypoint": "astrid_home_in",
+      "facePos": [
+        -21.0,
+        3.6,
+        7.8
+      ],
+      "district": "Astrid's Home",
+      "affordances": [
+        "store_or_check_home"
+      ],
+      "anim": "PickUp"
+    },
+    "chest_alden": {
+      "label": "Alden's Home Chest",
+      "waypoint": "alden_home_in",
+      "facePos": [
+        -21.0,
+        3.6,
+        -0.8
+      ],
+      "district": "Alden's Home",
+      "affordances": [
+        "store_or_check_home"
+      ],
+      "anim": "PickUp"
+    },
+    "chest_soren": {
+      "label": "Soren's Sanctuary Chest",
+      "waypoint": "soren_home_in",
+      "facePos": [
+        -19.2,
+        7.8,
+        -26.6
+      ],
+      "district": "Soren's Home",
+      "affordances": [
+        "store_or_check_home",
+        "study"
+      ],
+      "anim": "Observe"
+    },
+    "chest_freya": {
+      "label": "Freya's Tavern Chest",
+      "waypoint": "tavern_inside",
+      "facePos": [
+        20.8,
+        3.6,
+        -7.6
+      ],
+      "district": "Bannered Tavern",
+      "affordances": [
+        "store_or_check_home"
+      ],
+      "anim": "PickUp"
+    },
+    "chest_balgruuf": {
+      "label": "Jarl Balgruuf's Royal Chest",
+      "waypoint": "balgruuf_chest",
+      "facePos": [
+        5.6,
+        12.8,
+        -62.5
+      ],
+      "district": "Dragonsreach Keep",
+      "affordances": [
+        "store_or_check_home"
+      ],
+      "anim": "PickUp"
+    },
     "bed_ulfrik": {
       "label": "Ulfrik's Bed (Indoors)",
       "waypoint": "ulfrik_bed",
       "facePos": [
-        12.0,
+        19.5,
         3.6,
-        5.8
+        7.2
       ],
-      "district": "Ulfrik's Cottage",
+      "district": "Ulfrik's Home",
       "affordances": [
         "sleep"
       ],
@@ -927,11 +1395,11 @@
       "label": "Astrid's Bed (Indoors)",
       "waypoint": "astrid_bed",
       "facePos": [
-        -12.0,
+        -19.5,
         3.6,
-        5.2
+        7.8
       ],
-      "district": "Astrid's Cottage",
+      "district": "Astrid's Home",
       "affordances": [
         "sleep"
       ],
@@ -941,11 +1409,11 @@
       "label": "Alden's Bed (Indoors)",
       "waypoint": "alden_bed",
       "facePos": [
-        -12.0,
+        -19.5,
         3.6,
-        -3.6
+        -0.8
       ],
-      "district": "Alden's Cottage",
+      "district": "Alden's Home",
       "affordances": [
         "sleep"
       ],
@@ -955,11 +1423,11 @@
       "label": "Soren's Bed (Indoors)",
       "waypoint": "soren_bed",
       "facePos": [
-        -12.0,
+        -17.8,
         7.8,
-        -23.6
+        -26.6
       ],
-      "district": "Soren's Sanctuary",
+      "district": "Soren's Home",
       "affordances": [
         "sleep",
         "study"
@@ -970,11 +1438,25 @@
       "label": "Freya's Bed (Tavern)",
       "waypoint": "freya_bed",
       "facePos": [
-        14.0,
+        20.0,
         3.6,
-        -5.8
+        -7.6
       ],
       "district": "Bannered Tavern",
+      "affordances": [
+        "sleep"
+      ],
+      "anim": "Sleep"
+    },
+    "bed_balgruuf": {
+      "label": "Jarl Balgruuf's Royal Bed (Keep)",
+      "waypoint": "balgruuf_bed",
+      "facePos": [
+        3.5,
+        12.9,
+        -64.5
+      ],
+      "district": "Dragonsreach Keep",
       "affordances": [
         "sleep"
       ],
@@ -985,33 +1467,33 @@
     {
       "id": "Brazier_GateL",
       "pos": [
-        -3.2,
+        -3.6,
         4.3,
-        8.5
+        10.5
       ]
     },
     {
       "id": "Brazier_GateR",
       "pos": [
-        3.2,
+        3.6,
         4.3,
-        8.5
+        10.5
       ]
     },
     {
       "id": "Brazier_Stair1L",
       "pos": [
-        -3.4,
+        -4.2,
         4.3,
-        -10.2
+        -13.0
       ]
     },
     {
       "id": "Brazier_Stair1R",
       "pos": [
-        3.4,
+        4.2,
         4.3,
-        -10.2
+        -13.0
       ]
     },
     {
@@ -1019,7 +1501,7 @@
       "pos": [
         -4.8,
         8.5,
-        -17.5
+        -22.8
       ]
     },
     {
@@ -1027,71 +1509,103 @@
       "pos": [
         4.8,
         8.5,
-        -17.5
+        -22.8
       ]
     },
     {
       "id": "Brazier_KeepStairL",
       "pos": [
-        -3.2,
+        -4.2,
         8.5,
-        -31.0
+        -40.0
       ]
     },
     {
       "id": "Brazier_KeepStairR",
       "pos": [
-        3.2,
+        4.2,
         8.5,
-        -31.0
+        -40.0
       ]
     },
     {
       "id": "Brazier_KeepTopL",
       "pos": [
-        -4.2,
+        -4.6,
         13.1,
-        -38.2
+        -49.4
       ]
     },
     {
       "id": "Brazier_KeepTopR",
       "pos": [
-        4.2,
+        4.6,
         13.1,
-        -38.2
+        -49.4
+      ]
+    },
+    {
+      "id": "Keep_Hearth",
+      "pos": [
+        0.0,
+        13.0,
+        -58.6
+      ]
+    },
+    {
+      "id": "Brazier_Throne_L",
+      "pos": [
+        -2.5,
+        13.6,
+        -63.7
+      ]
+    },
+    {
+      "id": "Brazier_Throne_R",
+      "pos": [
+        2.5,
+        13.6,
+        -63.7
       ]
     },
     {
       "id": "Forge_Fire",
       "pos": [
-        7.9,
+        14.0,
         4.3,
-        6.2
+        7.2
       ]
     },
     {
       "id": "Tavern_Firepit",
       "pos": [
-        6.2,
+        11.8,
         3.9,
-        -6.2
+        -7.6
+      ]
+    },
+    {
+      "id": "Brazier_Stables",
+      "pos": [
+        -10.6,
+        2.9,
+        26.0
       ]
     },
     {
       "id": "StandingStones_Fire",
       "pos": [
-        -44.0,
-        0.818,
-        -5.8
+        -50.0,
+        0.862,
+        -9.8
       ]
     },
     {
       "id": "RiverCamp_Fire",
       "pos": [
         13.4,
-        0.426,
-        27.5
+        1.108,
+        30.5
       ]
     }
   ]

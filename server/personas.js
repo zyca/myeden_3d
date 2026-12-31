@@ -1,6 +1,7 @@
 /**
- * Deeply seeded life stories, personalities, formative memories, quirks,
- * starting coin purses, inventories, and item economy catalog for Whiterun's 5 digital beings.
+ * Deeply seeded life stories, personalities, formative memories, home ownership,
+ * personal cottage chest belongings, paid town work outputs, and item catalog
+ * for Whiterun's 5 digital beings.
  */
 
 export const ITEM_PRICES = {
@@ -10,6 +11,8 @@ export const ITEM_PRICES = {
   'Honeyed Mead': 5,
   'Iron Dagger': 18,
   'Steel Horseshoe': 12,
+  'Iron Ingot': 8,
+  'Timber Planks': 9,
   'Mountain Herbs': 6,
   'River Trout': 6,
   'Wheat Bundle': 5,
@@ -17,21 +20,199 @@ export const ITEM_PRICES = {
   'Healing Salve': 11,
 };
 
+/**
+ * Only genuine food & drink items can be eaten, and each restores real hunger!
+ */
+export const EDIBLE_ITEMS = {
+  'Venison Stew': 58,
+  'River Trout': 46,
+  'Hearth Bread': 44,
+  'Mountain Apples': 34,
+  'Honeyed Mead': 24,
+};
+
+/**
+ * Workplaces owned/staffed by a specific citizen vs open town jobs anyone can work.
+ * Visiting someone else's shop/tavern makes you a CUSTOMER (eating/buying), not an employee!
+ */
+export const OWNER_WORKPLACES = {
+  blacksmith_forge: 'ulfrik',
+  market_produce: 'astrid',
+  market_bakery: 'astrid',
+  tavern_bar: 'freya',
+  city_gate_post: 'alden',
+  keep_overlook: 'alden',
+  outer_watchtower: 'alden',
+  meadhall_yard: 'alden',
+  sacred_tree_plaza: 'soren',
+  blossoming_temple: 'soren',
+  standing_stones: 'soren',
+  jarl_throne: 'balgruuf',
+  keep_war_table: 'balgruuf',
+};
+
+export const OPEN_TOWN_JOBS = new Set([
+  'sawmill_job',
+  'woods_camp',
+  'wheat_field',
+  'tundra_windmill',
+  'fishing_pier',
+  'whiterun_stables',
+]);
+
+export const CUSTOMER_FOOD_SPOTS = {
+  tavern_bar: { owner: 'freya', meal: 'Venison Stew', price: 7, hungerRestore: 58, place: 'Bannered Tavern' },
+  tavern_firepit: { owner: 'freya', meal: 'Honeyed Mead & Stew', price: 6, hungerRestore: 48, place: 'Bannered Tavern Firepit' },
+  market_bakery: { owner: 'astrid', meal: 'Hearth Bread', price: 4, hungerRestore: 44, place: 'Market Square Bakery' },
+  market_produce: { owner: 'astrid', meal: 'Mountain Apples', price: 3, hungerRestore: 34, place: 'Market Square Produce Stall' },
+  keep_feast_hall: { owner: 'balgruuf', meal: 'Royal Venison Feast', price: 0, hungerRestore: 60, place: 'Dragonsreach Great Hall' },
+};
+
+/**
+ * Concrete work jobs in Whiterun: completing a physical work shift produces
+ * real goods and/or pays wages so beings earn a living and create tradable supply.
+ */
+export const WORK_PRODUCTION = {
+  blacksmith_forge: {
+    jobLabel: 'Blacksmith Forge',
+    items: ['Iron Dagger', 'Steel Horseshoe'],
+    wage: 4,
+    verb: 'forged',
+  },
+  sawmill_job: {
+    jobLabel: 'East Valley Sawmill',
+    items: ['Timber Planks'],
+    wage: 8,
+    verb: 'sawed',
+  },
+  whiterun_stables: {
+    jobLabel: 'Whiterun Stables',
+    items: ['Wheat Bundle'],
+    wage: 7,
+    verb: 'tended horses and stacked',
+  },
+  woods_camp: {
+    jobLabel: 'Eastern Pine Woods Camp',
+    items: ['Firewood'],
+    wage: 6,
+    verb: 'chopped',
+  },
+  wheat_field: {
+    jobLabel: 'Southern Wheat Fields',
+    items: ['Wheat Bundle'],
+    wage: 7,
+    verb: 'harvested',
+  },
+  tundra_windmill: {
+    jobLabel: 'Valley Windmill',
+    items: ['Hearth Bread'],
+    wage: 6,
+    verb: 'milled and baked',
+  },
+  fishing_pier: {
+    jobLabel: 'White River Fishing Pier',
+    items: ['River Trout'],
+    wage: 3,
+    verb: 'caught',
+  },
+  city_gate_post: {
+    jobLabel: 'Whiterun Main Gate Watch',
+    items: [],
+    wage: 9,
+    verb: 'patrolled',
+  },
+  keep_overlook: {
+    jobLabel: 'Dragonsreach Keep Watch',
+    items: [],
+    wage: 8,
+    verb: 'stood lookout at',
+  },
+  outer_watchtower: {
+    jobLabel: 'Outer Stone Watchtower',
+    items: [],
+    wage: 10,
+    verb: 'scouted from',
+  },
+  meadhall_yard: {
+    jobLabel: 'Companions Training Yard',
+    items: [],
+    wage: 6,
+    verb: 'drilled at',
+  },
+  tavern_bar: {
+    jobLabel: 'Bannered Tavern Hearth',
+    items: ['Venison Stew', 'Honeyed Mead'],
+    wage: 6,
+    verb: 'prepared',
+  },
+  sacred_tree_plaza: {
+    jobLabel: 'Sacred Tree Apothecary',
+    items: ['Healing Salve', 'Mountain Herbs'],
+    wage: 7,
+    verb: 'compounded',
+  },
+  blossoming_temple: {
+    jobLabel: 'Temple of the Blossoming Grove',
+    items: ['Healing Salve'],
+    wage: 7,
+    verb: 'blessed and brewed',
+  },
+  standing_stones: {
+    jobLabel: 'Standing Stones Herb Gathering',
+    items: ['Mountain Herbs'],
+    wage: 4,
+    verb: 'gathered',
+  },
+  market_produce: {
+    jobLabel: 'Market Square Produce Stall',
+    items: ['Mountain Apples'],
+    wage: 7,
+    sellSurplus: true,
+    verb: 'stocked',
+  },
+  market_bakery: {
+    jobLabel: 'Market Square Bakery',
+    items: ['Hearth Bread'],
+    wage: 6,
+    sellSurplus: true,
+    verb: 'baked',
+  },
+  jarl_throne: {
+    jobLabel: 'Dragonsreach High Throne',
+    items: [],
+    wage: 14,
+    verb: 'held court and governed from',
+  },
+  keep_war_table: {
+    jobLabel: 'Dragonsreach War & Strategy Table',
+    items: [],
+    wage: 8,
+    verb: 'planned Whiterun Hold defenses at',
+  },
+};
+
 export const TOWNSFOLK_PROFILES = {
   ulfrik: {
     id: 'ulfrik',
     name: 'Ulfrik',
+    pronoun: 'his',
     age: 46,
     role: 'Master Blacksmith',
+    dailyRhythm: 'Morning: tends his forge & hammers iron. Midday: grabs bread/stew or trades steel at Market Square. Afternoon: hauls timber at East Sawmill, checks his cottage chest, or stretches his sore shoulder at the Cliff Vista. Evening: unwinds with mead by Freya’s tavern firepit.',
+    favoriteSpots: ['blacksmith_forge', 'market_produce', 'sawmill_job', 'tavern_firepit', 'whiterun_stables', 'chest_ulfrik', 'cliff_vista'],
+    homeName: "Ulfrik's Blacksmith Cottage (East Plains District, right behind the forge)",
     homeBed: 'bed_ulfrik',
+    homeChest: 'chest_ulfrik',
     workplace: 'blacksmith_forge',
     startingGold: 48,
     startingInventory: ['Iron Dagger', 'Hearth Bread'],
-    lifeStory: `Born 46 winters ago in snowy Windhelm to a line of ship-smiths. Twenty years ago, after his younger brother Torstein sailed north on a merchant galley that vanished in winter ice, Ulfrik left the coast and built his forge inside Whiterun's southern gate. He finds deep steadiness in hammer, coal, and honest steel. Lately his left shoulder aches when mountain storms roll in, making him quietly wonder who will carry on his forge one day.`,
+    startingHomeStorage: ["Torstein's Brass Compass", 'Steel Horseshoe', 'Iron Ingot'],
+    startingMood: { valence: 14, calmness: 62, warmth: 58, craving: 34, mood: 'Steady & Grounded', moodCause: 'Woke by the familiar hearth of his cottage' },
+    lifeStory: `Born 46 winters ago in snowy Windhelm to a line of ship-smiths. Twenty years ago, after his younger brother Torstein sailed north on a merchant galley that vanished in winter ice, Ulfrik left the coast and built his forge inside Whiterun's southern gate. He lives in the timber cottage right behind his forge where he keeps Torstein's brass compass locked in his oak chest. Lately his left shoulder aches after long mornings at the anvil, so he tries not to smith all day—preferring to sell blades at market, haul lumber from the sawmill, enjoy a mug at Freya's tavern, or walk up to the cliffside vista to stretch his arms.`,
     personality: `Gruff on the surface, deeply loyal and tender-hearted underneath. Speaks in grounded, tactile metaphors about iron, fire, and weather. Respects Alden's quiet vigilance, teases Astrid about her bargaining, shares warm evening mugs at Freya's tavern, and listens patiently to Soren's philosophical musings even when he pretends they're too abstract.`,
     coreMemories: [
       'Forging my first balanced iron blade at age fourteen while my father nodded silently beside the bellows.',
-      'Standing on Windhelm’s frozen pier watching Torstein’s ship vanish into gray sea-mist—never seeing him again.',
+      'Standing on Windhelm’s frozen pier watching Torstein’s ship vanish into gray sea-mist—keeping only his brass compass in my cottage chest.',
       'The evening Freya brought hot venison stew out to my anvil in the pouring rain without asking for a single coin.',
     ],
     hopesAndFears: 'Hopes to forge one truly masterwork blade before his hands stiffen; quietly fears growing old alone in his cottage.',
@@ -39,14 +220,21 @@ export const TOWNSFOLK_PROFILES = {
   astrid: {
     id: 'astrid',
     name: 'Astrid',
+    pronoun: 'her',
     age: 34,
     role: 'Market Merchant',
+    dailyRhythm: 'Morning: runs her Market Square Produce Stall & Bakery, greeting early buyers. Midday: bargains with neighbors or checks grain at Southern Wheat Fields & Windmill. Afternoon: stocks supplies, checks her savings tin at home, or chats by the Sacred Tree. Evening: enjoys hot stew & town gossip at Bannered Tavern.',
+    favoriteSpots: ['market_produce', 'market_bakery', 'wheat_field', 'tundra_windmill', 'tavern_firepit', 'sacred_tree_plaza', 'chest_astrid'],
+    homeName: "Astrid's Merchant Cottage (Southwest Plains District, facing Market Square)",
     homeBed: 'bed_astrid',
+    homeChest: 'chest_astrid',
     workplace: 'market_produce',
     startingGold: 74,
-    startingInventory: ['Hearth Bread', 'Hearth Bread', 'Mountain Apples', 'Mountain Apples'],
-    lifeStory: `Raised on a wind-swept sheep farm south of the river where every copper coin mattered. At nineteen she carried two wicker baskets of apples across the stone bridge into Whiterun and never stopped building. Today her Market Square stalls feed half the town. She knows everyone's habits, keeps the noticeboard lively, and secretly saves coins in a tin under her floorboards hoping to one day open a real merchant hall.`,
-    personality: `Quick-witted, observant, pragmatic, and secretly generous to neighbors going through hard weeks. Loves trading stories as much as goods, notices tiny changes in people's moods, and enjoys wandering out to the wheat fields or up to the Sacred Tree when the market grows quiet.`,
+    startingInventory: ['Hearth Bread', 'Mountain Apples', 'Mountain Apples'],
+    startingHomeStorage: ['Hidden Savings Tin', 'Mother’s Wool Shawl', 'Hearth Bread'],
+    startingMood: { valence: 28, calmness: 55, warmth: 70, craving: 48, mood: 'Brisk & Hopeful', moodCause: 'Eager for a prosperous day at Market Square' },
+    lifeStory: `Raised on a wind-swept sheep farm south of the river where every copper coin mattered. At nineteen she carried two wicker baskets of apples across the stone bridge into Whiterun and never stopped building. Today her Market Square stalls feed half the town, and her cozy merchant cottage sits just across the plaza with her hidden savings tin and wool shawl tucked inside her home chest. When trade lulls, she loves bargaining with Ulfrik or Soren, buying timber at the East Valley Sawmill, or wandering to the wheat fields and cliff vista.`,
+    personality: `Quick-witted, observant, pragmatic, and secretly generous to neighbors going through hard weeks. Loves trading stories as much as goods, notices tiny changes in people's moods, and enjoys wandering out to the wheat fields, sawmill, or Sacred Tree when the market grows quiet.`,
     coreMemories: [
       'Selling my very first basket of autumn apples at the old stone well and buying a warm wool shawl for my mother.',
       'A harsh frost six winters ago when the whole town pooled grain at the Bannered Tavern so nobody went hungry.',
@@ -57,13 +245,20 @@ export const TOWNSFOLK_PROFILES = {
   alden: {
     id: 'alden',
     name: 'Alden',
+    pronoun: 'his',
     age: 29,
     role: 'Town Guard',
+    dailyRhythm: 'Morning: stands watch at Whiterun Main Gate and patrols the Stables & Outer Watchtower. Midday: grabs hearth bread at Market Bakery or checks in with townsfolk. Afternoon: drills at Companions Yard, walks up to Keep Overlook, or visits Standing Stones. Evening: shares stories by Freya’s tavern firepit before retiring to his guard cottage.',
+    favoriteSpots: ['city_gate_post', 'outer_watchtower', 'whiterun_stables', 'meadhall_yard', 'keep_overlook', 'tavern_firepit', 'chest_alden'],
+    homeName: "Alden's Guard Cottage (Northwest Plains District, beside the tavern lane)",
     homeBed: 'bed_alden',
+    homeChest: 'chest_alden',
     workplace: 'city_gate_post',
     startingGold: 36,
     startingInventory: ['Hearth Bread', 'Honeyed Mead'],
-    lifeStory: `Grew up splitting pine logs in the eastern woods camp with his uncle. Five years ago, he helped drive a wolf pack away from a grain wagon near the outer stone watchtower, earning his golden Whiterun guard tabard. He takes pride in keeping the city peaceful—patrolling the gate, training at the Mead Hall dummy, and keeping watch from the Jarl's Keep overlook—yet on quiet afternoons he stares toward the jagged northern peaks wondering what the wider world holds.`,
+    startingHomeStorage: ["Uncle's Carved Pine Flute", 'Guard Whetstone', 'Firewood'],
+    startingMood: { valence: 16, calmness: 58, warmth: 62, craving: 44, mood: 'Vigilant & Restless', moodCause: 'Duty calls at the gate while the northern peaks beckon' },
+    lifeStory: `Grew up splitting pine logs in the eastern woods camp with his uncle. Five years ago, he helped drive a wolf pack away from a grain wagon near the outer stone watchtower, earning his golden Whiterun guard tabard and a small guard cottage in the northwest Plains District where he keeps his uncle's carved pine flute in his chest. Between gate shifts and Keep patrols, he sometimes picks up extra coins sawing timber at the East Valley Sawmill, trains at the Companions yard, or stares out from the Highland Cliffside Vista wondering what lies beyond the mountains.`,
     personality: `Earnest, observant, courteous, and slightly restless beneath his calm posture. Speaks thoughtfully and respectfully. Admires Ulfrik's craftsmanship, enjoys Astrid's sharp jokes, often checks in on Soren near the Standing Stones, and unwinds by Freya's firepit after dusk.`,
     coreMemories: [
       'The night wolf eyes gleamed along the southern riverbank and I held the lantern steady until the caravan crossed the bridge.',
@@ -75,14 +270,21 @@ export const TOWNSFOLK_PROFILES = {
   soren: {
     id: 'soren',
     name: 'Soren',
+    pronoun: 'his',
     age: 58,
     role: 'Herbalist & Scholar',
+    dailyRhythm: 'Morning: compounds salves beneath the Sacred Blossoming Tree & meditates at the Blossoming Temple. Midday: gathers wild moss at the Ancient Standing Stones or catches trout at the Fishing Pier. Afternoon: trades remedies in town, writes in his Chronicle at home, or sketches from Cliff Vista. Evening: quiet tea or warm stew at Bannered Tavern.',
+    favoriteSpots: ['sacred_tree_plaza', 'blossoming_temple', 'standing_stones', 'fishing_pier', 'river_campfire', 'chest_soren', 'cliff_vista'],
+    homeName: "Soren's Wind District Sanctuary (beside the Sacred Blossoming Tree)",
     homeBed: 'bed_soren',
+    homeChest: 'chest_soren',
     workplace: 'sacred_tree_plaza',
     startingGold: 32,
-    startingInventory: ['Mountain Herbs', 'Mountain Herbs', 'Healing Salve'],
-    lifeStory: `Spent twenty years traveling dusty imperial libraries and highland shrines copying fading chronicles before settling in Whiterun's Wind District beside the ancient blossoming tree. Now he brews herbal salves from river-bank plants and Standing Stones moss, trades remedies with Astrid and Freya, and writes a quiet journal about how ordinary people make meaning out of brief lives.`,
-    personality: `Gentle, deeply reflective, curious, and warmly poetic without being aloof. Listens closely when others speak and asks unexpected, illuminating questions. Frequently wanders out to the Ancient Standing Stones, the fishing pier, or the Keep overlook to gather herbs and ponder memory, dreams, and time.`,
+    startingInventory: ['Mountain Herbs', 'Healing Salve'],
+    startingHomeStorage: ['Chronicle of Whiterun Journal', 'Pressed Standing-Stones Moss', 'Mountain Herbs'],
+    startingMood: { valence: 24, calmness: 78, warmth: 68, craving: 22, mood: 'Serene & Contemplative', moodCause: 'Morning blossoms outside his Wind District sanctuary' },
+    lifeStory: `Spent twenty years traveling dusty imperial libraries and highland shrines copying fading chronicles before settling into his Wind District cottage right beside the ancient blossoming tree, where his handwritten Chronicle of Whiterun rests safely in his chest. Now he brews herbal salves from river-bank plants and Standing Stones moss, sells remedies to neighbors, fishes quietly at the river pier, and climbs to the Highland Cliffside Vista to sketch the valley and ponder memory, dreams, and time.`,
+    personality: `Gentle, deeply reflective, curious, and warmly poetic without being aloof. Listens closely when others speak and asks unexpected, illuminating questions. Frequently wanders out to the Ancient Standing Stones, the fishing pier, the Highland Cliffside Vista, or the Keep overlook.`,
     coreMemories: [
       'Discovering an ancient carved verse on the western Standing Stones just as pink dawn light touched the frost.',
       'Losing half my youthful travel notebooks in a flooded river crossing—and realizing living memories matter more than ink.',
@@ -93,13 +295,20 @@ export const TOWNSFOLK_PROFILES = {
   freya: {
     id: 'freya',
     name: 'Freya',
+    pronoun: 'her',
     age: 39,
     role: 'Tavern Keeper',
+    dailyRhythm: 'Morning: kindles the Bannered Tavern hearth, brews honeyed mead & preps venison stew. Midday: walks to Market Square Bakery/Produce or Fishing Pier for fresh trout & firewood. Afternoon: checks her grandmother’s recipe book in her tavern chest & chats in the courtyard. Evening: hosts the whole town around the Bannered Tavern firepit & bar.',
+    favoriteSpots: ['tavern_bar', 'tavern_firepit', 'market_produce', 'market_bakery', 'fishing_pier', 'sacred_tree_plaza', 'chest_freya'],
+    homeName: 'The Bannered Tavern (East Plains District, private hearth quarters)',
     homeBed: 'bed_freya',
+    homeChest: 'chest_freya',
     workplace: 'tavern_bar',
     startingGold: 66,
-    startingInventory: ['Venison Stew', 'Venison Stew', 'Honeyed Mead', 'Honeyed Mead'],
-    lifeStory: `Inherited the Bannered Tavern from her beloved grandmother, who taught her every soup recipe and how to read a weary traveler's heart. In her twenties she married a wandering lute-player named Henrik who eventually followed the road south and never returned. Rather than turning bitter, Freya poured her spirit into making the tavern hearth the warmest refuge in the valley—buying fresh wheat, trout, herbs, and bread from her neighbors every day.`,
+    startingInventory: ['Venison Stew', 'Honeyed Mead', 'Honeyed Mead'],
+    startingHomeStorage: ["Grandmother's Recipe Book", "Henrik's Spare Lute String", 'Venison Stew'],
+    startingMood: { valence: 22, calmness: 60, warmth: 80, craving: 38, mood: 'Warm & Welcoming', moodCause: 'The tavern hearth is kindled for another day' },
+    lifeStory: `Inherited the Bannered Tavern from her beloved grandmother, who taught her every soup recipe and how to read a weary traveler's heart; she keeps her grandmother's recipe book and her long-gone husband Henrik's spare lute string inside her private tavern chest. Rather than staying behind the counter all day, Freya buys fresh trout from the pier, wheat from the fields, firewood from the sawmill, and herbs from Soren—making her tavern hearth the warmest refuge in Whiterun by evening.`,
     personality: `Radiant, intuitive, practical, and fiercely caring, with a wistful streak late at night when the fire burns low. Loves hosting lively evening meals around the tavern firepit and encourages shy townsfolk to open up to one another.`,
     coreMemories: [
       'My grandmother lifting me onto a flour barrel to stir honeyed mead while snow rattled the tavern shutters.',
@@ -108,12 +317,40 @@ export const TOWNSFOLK_PROFILES = {
     ],
     hopesAndFears: 'Wants the Bannered Tavern to stay the beating heart of Whiterun; quietly wonders whether Henrik ever remembers this town.',
   },
+  balgruuf: {
+    id: 'balgruuf',
+    name: 'Jarl Balgruuf',
+    pronoun: 'his',
+    age: 44,
+    role: 'Jarl of Whiterun',
+    dailyRhythm: 'Morning: holds court on the High Throne and reviews Hold defenses at Dragonsreach War Table. Midday: dines in Dragonsreach Feast Hall and inspects the city from Keep Overlook. Afternoon: walks down to the Wind District Sacred Tree, Blossoming Temple, or Market Square to speak with his citizens. Evening: occasionally slips down to Bannered Tavern for an unannounced mug of mead before returning to Dragonsreach.',
+    favoriteSpots: ['jarl_throne', 'keep_war_table', 'keep_overlook', 'keep_feast_hall', 'sacred_tree_plaza', 'blossoming_temple', 'tavern_firepit'],
+    homeName: 'Dragonsreach Keep (Cloud District Summit, Great Hall & Royal Quarters)',
+    homeBed: 'bed_balgruuf',
+    homeChest: 'chest_balgruuf',
+    workplace: 'jarl_throne',
+    startingGold: 185,
+    startingInventory: ['Venison Stew', 'Honeyed Mead', 'Iron Dagger'],
+    startingHomeStorage: ['Whiterun Hold Seal', "Jarl's Steel Greatsword", "Map of Skyrim's Holds"],
+    startingMood: { valence: 12, calmness: 64, warmth: 64, craving: 36, mood: 'Steadfast & Burdened', moodCause: 'Weighing the peace and prosperity of Whiterun Hold' },
+    lifeStory: `Jarl Balgruuf the Greater, steadfast ruler of Whiterun Hold who presides over the city from the ancient timber-and-stone halls of Dragonsreach Keep. A proud Nord warrior in his youth who once climbed the Seven Thousand Steps, he now carries the heavier burden of keeping Whiterun prosperous, independent, and safe from outside turmoil. Though duty binds him to his High Throne and war map table in Dragonsreach, he refuses to become a distant ruler—he regularly steps out onto the Keep balcony to watch his city below, and even strolls down into the Wind District or Bannered Tavern in the evening to hear how Ulfrik, Astrid, Alden, Soren, and Freya truly fare.`,
+    personality: `Commanding yet deeply approachable, shrewd, fair-minded, and fiercely protective of his people. Speaks with measured Nordic dignity and dry humor. Respects Ulfrik's steel, trusts Alden's watch on the gates, values Soren's counsel by the Gildergreen, appreciates Astrid's bustling market, and enjoys slipping down to Freya's tavern for an honest mug of mead when the weight of the crown grows heavy.`,
+    coreMemories: [
+      'Swearing my oath as Jarl beneath the high timber rafters of Dragonsreach while the braziers blazed and the whole Hold cheered.',
+      'Climbing the icy mountain steps in my youth and realizing that true strength is protecting the ordinary lives in the valley below.',
+      'Slipping out of the Keep late one winter evening to share an unannounced mug of honeyed mead at the Bannered Tavern and listen to my citizens speak freely.',
+    ],
+    hopesAndFears: 'Hopes to keep Whiterun peaceful, free, and flourishing for the next generation; quietly fears failing the people who trust him with their lives.',
+  },
 };
 
 export const VALID_SMART_TARGETS = [
   'blacksmith_forge', 'market_produce', 'market_bakery', 'town_noticeboard', 'market_well',
-  'tavern_firepit', 'tavern_bar', 'sacred_tree_plaza', 'meadhall_yard', 'keep_overlook',
-  'city_gate_post', 'tundra_stream_bridge', 'tundra_windmill', 'wheat_field',
+  'tavern_firepit', 'tavern_bar', 'sacred_tree_plaza', 'blossoming_temple', 'meadhall_yard', 'keep_overlook',
+  'jarl_throne', 'keep_war_table', 'keep_feast_hall',
+  'city_gate_post', 'whiterun_stables', 'tundra_stream_bridge', 'tundra_windmill', 'wheat_field',
   'fishing_pier', 'river_campfire', 'standing_stones', 'woods_camp', 'outer_watchtower',
-  'bed_ulfrik', 'bed_astrid', 'bed_alden', 'bed_soren', 'bed_freya',
+  'sawmill_job', 'cliff_vista',
+  'bed_ulfrik', 'bed_astrid', 'bed_alden', 'bed_soren', 'bed_freya', 'bed_balgruuf',
+  'chest_ulfrik', 'chest_astrid', 'chest_alden', 'chest_soren', 'chest_freya', 'chest_balgruuf',
 ];

@@ -62,11 +62,11 @@ html, body {
 .pulse-dot.live { background: var(--accent-live); box-shadow: 0 0 10px rgba(94, 227, 154, 0.85); animation: pulse 1.8s infinite; }
 @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
 
-.camera-pills { display: flex; flex-wrap: wrap; gap: 4px; }
+.camera-pills { display: flex; flex-wrap: nowrap; gap: 4px; overflow-x: auto; }
 .cam-pill {
   border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.06);
-  color: var(--text-main); font-size: 0.71rem; padding: 4px 8px; border-radius: 999px;
-  cursor: pointer; transition: all 0.2s;
+  color: var(--text-main); font-size: 0.65rem; padding: 3px 6px; border-radius: 999px;
+  cursor: pointer; transition: all 0.2s; white-space: nowrap;
 }
 .cam-pill:hover { background: rgba(230, 181, 99, 0.18); }
 .cam-pill.active { background: rgba(230, 181, 99, 0.26); border-color: var(--accent-gold); color: #ffebc7; }
@@ -74,12 +74,12 @@ html, body {
 /* Side Panels */
 .side-panel {
   position: fixed; top: 68px; bottom: 68px; z-index: 15;
-  display: flex; flex-direction: column; gap: 8px; padding: 10px;
+  display: flex; flex-direction: column; gap: 6px; padding: 9px 10px;
   border-radius: 15px; background: var(--bg-glass);
   border: 1px solid var(--border-glass); backdrop-filter: blur(14px);
 }
-.side-panel.left { left: 12px; width: 258px; }
-.side-panel.right { right: 12px; width: 342px; }
+.side-panel.left { left: 12px; width: 240px; }
+.side-panel.right { right: 12px; width: 580px; max-width: 48vw; }
 
 .section-title {
   display: flex; justify-content: space-between; align-items: center;
@@ -144,6 +144,31 @@ html, body {
 .fill.social { background: linear-gradient(90deg, #56b6c2, #e58ea2); }
 .fill.curiosity { background: linear-gradient(90deg, #38bdf8, #a78bfa); }
 
+/* Persistent Emotional Weather (心境 · Cetasika State) */
+.mood-box {
+  padding: 5px 8px; border-radius: 9px;
+  background: rgba(167, 139, 250, 0.07); border: 1px solid rgba(167, 139, 250, 0.22);
+  flex-shrink: 0;
+}
+.mood-head {
+  display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 6px; font-size: 0.69rem;
+  line-height: 1.25;
+}
+.mood-tag {
+  font-size: 0.61rem; font-weight: 700; padding: 1px 5px; border-radius: 4px;
+  background: rgba(167, 139, 250, 0.24); color: #e2d4ff; flex-shrink: 0;
+}
+.mood-label { font-weight: 600; color: #fff3da; flex-shrink: 0; }
+.mood-cause { color: var(--text-muted); font-size: 0.65rem; flex: 1; min-width: 140px; }
+.mood-bars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 4px; }
+.mood-metric { display: flex; align-items: center; gap: 4px; font-size: 0.65rem; color: var(--text-muted); }
+.mood-metric > span:first-child { font-weight: 600; color: #e6dcc8; }
+.mood-metric > span:last-child { min-width: 22px; text-align: right; font-variant-numeric: tabular-nums; color: var(--text-main); }
+.fill.mood-val { background: linear-gradient(90deg, #64748b, #f5c35b); }
+.fill.mood-calm { background: linear-gradient(90deg, #6366f1, #5ee39a); }
+.fill.mood-warm { background: linear-gradient(90deg, #c084fc, #f472b6); }
+.fill.mood-crav { background: linear-gradient(90deg, #475569, #fb923c); }
+
 .goal-box {
   padding: 6px 9px; border-radius: 9px; background: rgba(255, 255, 255, 0.045);
   border-left: 2px solid var(--accent-gold); flex-shrink: 0;
@@ -172,7 +197,25 @@ html, body {
 .thought-card.dream { border-color: rgba(96, 165, 250, 0.45); background: rgba(96, 165, 250, 0.10); }
 .thought-meta { display: flex; justify-content: space-between; font-size: 0.66rem; color: var(--text-muted); margin-bottom: 3px; }
 .thought-saw { font-size: 0.69rem; color: #9ab0cf; margin-bottom: 4px; line-height: 1.32; }
-.thought-inner { font-size: 0.78rem; line-height: 1.4; color: #fff6e8; font-style: italic; }
+.thought-inner { font-size: 0.78rem; line-height: 1.4; color: #fff6e8; font-style: italic; margin-top: 3px; }
+.skandha-row { font-size: 0.72rem; line-height: 1.36; color: #d5cdbe; margin-top: 3px; }
+.skandha-row.imprint { color: #a7d8ff; font-style: italic; }
+.skandha-tag {
+  display: inline-block; font-size: 0.65rem; font-weight: 700; padding: 1px 5px;
+  border-radius: 4px; margin-right: 4px; vertical-align: middle; font-style: normal;
+}
+.skandha-tag.rupa { background: rgba(120, 195, 255, 0.22); color: #9dd4ff; }
+.skandha-tag.vedana { background: rgba(244, 130, 148, 0.24); color: #ffadc0; }
+.vedana-pill {
+  display: inline-block; font-size: 0.61rem; font-weight: 700; padding: 1px 5px;
+  border-radius: 99px; margin-right: 4px; vertical-align: middle; font-style: normal;
+}
+.vedana-pill.pleasant { background: rgba(94, 227, 154, 0.20); color: #9ef2c3; border: 1px solid rgba(94, 227, 154, 0.35); }
+.vedana-pill.unpleasant { background: rgba(248, 113, 113, 0.22); color: #fca5a5; border: 1px solid rgba(248, 113, 113, 0.38); }
+.vedana-pill.neutral { background: rgba(148, 163, 184, 0.22); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.35); }
+.skandha-tag.sanna { background: rgba(176, 148, 255, 0.24); color: #d9c7ff; }
+.skandha-tag.sankhara { background: rgba(235, 185, 96, 0.24); color: #ffe2a4; }
+.skandha-tag.vinnana { background: rgba(94, 227, 154, 0.22); color: #9ef2c3; }
 .thought-speech {
   margin-top: 5px; padding: 4px 7px; border-radius: 6px; font-size: 0.75rem;
   background: rgba(230, 181, 99, 0.15); border: 1px solid rgba(230, 181, 99, 0.35); color: #ffe7b8;
@@ -216,9 +259,11 @@ html, body {
 }
 
 .interact-toast {
-  position: fixed; top: 72px; left: 50%; transform: translateX(-50%); z-index: 30;
-  padding: 7px 14px; border-radius: 99px; background: var(--bg-glass-strong);
-  border: 1px solid var(--accent-gold); color: #ffebc2; font-size: 0.78rem;
+  position: fixed; bottom: 64px; left: 50%; transform: translateX(-50%); z-index: 30;
+  padding: 6px 14px; border-radius: 99px; background: var(--bg-glass-strong);
+  border: 1px solid var(--accent-gold); color: #ffebc2; font-size: 0.76rem;
+  max-width: 56vw; text-align: center; pointer-events: none;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
 }
 
 /* Bottom Director Bar */
