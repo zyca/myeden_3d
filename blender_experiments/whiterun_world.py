@@ -112,10 +112,11 @@ def get_terrain_z(x, y):
             ang = math.atan2(y - py, x - px)
             ridge = (
                 1.0
-                + 0.18 * math.sin(ang * 4.0 + px * 0.1)
-                + 0.11 * math.cos(ang * 7.0 + py * 0.1)
-                + 0.06 * math.sin(x * 0.18 + y * 0.14)
-                + 0.04 * math.cos(x * 0.31 - y * 0.27)
+                + 0.22 * math.sin(ang * 4.0 + px * 0.1)
+                + 0.14 * math.cos(ang * 7.0 + py * 0.1)
+                + 0.08 * math.sin(x * 0.16 + y * 0.13)
+                + 0.06 * math.cos(x * 0.29 - y * 0.24)
+                + 0.035 * math.sin(x * 0.52 + y * 0.41)
             )
             falloff = max(0.0, 1.0 - (d / rad)) ** sh
             mtn = max(mtn, h * falloff * ridge)
@@ -627,7 +628,7 @@ def build_landscape(col, mats):
     cfx, cfy = px_r - 2.6, py_r + 6.4
     cfz = get_terrain_z(cfx, cfy)
     create_cylinder("RiverCamp_FireRing", 0.85, 0.92, 0.28, (cfx, cfy, cfz + 0.14), col, mats["nordic_stone"], segments=10, smooth=False)
-    create_uv_sphere("RiverCamp_Embers", 0.38, (cfx, cfy, cfz + 0.30), col, mats["fire_glow"], scale=(1.0, 1.0, 0.6))
+    create_uv_sphere("RiverCamp_Embers", 0.36, (cfx, cfy, cfz + 0.20), col, mats["fire_glow"], scale=(1.0, 1.0, 0.25))
     create_cylinder("RiverCamp_LogBench", 0.24, 0.24, 2.2, (cfx + 1.7, cfy + 0.4, cfz + 0.22), col, mats["bark"], rotation=(math.pi / 2, 0, 0.3))
 
     # Ancient Nordic Standing Stones Shrine (West Highland Ridge: X=-50, Y=+12 — well clear of expanded city wall!)
@@ -679,23 +680,109 @@ def build_landscape(col, mats):
     create_cylinder("OuterWatchtower_Brazier", 0.55, 0.72, 0.9, (wx, wy, wz + 11.9), col, mats["iron"], segments=8)
     create_uv_sphere("OuterWatchtower_Fire", 0.45, (wx, wy, wz + 12.5), col, mats["fire_glow"])
 
-    # Scattered Tundra Boulders & Nordic Pine Forests (kept strictly outside the expanded city walls!)
+    # Scattered Tundra Boulders, Jagged Granite Outcrops, Wildflowers & Layered Nordic Pine Forests
+    # Strictly grounded on gentle valley/foothill slopes (slope < 0.38, Z < 11.5) and sunk cleanly into earth (ZERO floating!)
+    def terrain_slope(tx, ty):
+        dzx = get_terrain_z(tx + 1.5, ty) - get_terrain_z(tx - 1.5, ty)
+        dzy = get_terrain_z(tx, ty + 1.5) - get_terrain_z(tx, ty - 1.5)
+        return math.hypot(dzx, dzy) / 3.0
+
     rng = random.Random(303)
-    for bi in range(42):
-        bx_r = rng.uniform(-88, 88)
-        by_r = rng.uniform(-70, 74)
+    for bi in range(52):
+        bx_r = rng.uniform(-86, 86)
+        by_r = rng.uniform(-68, 72)
         if abs(bx_r) < 37 and -24 < by_r < 76:
             continue
         bz = get_terrain_z(bx_r, by_r)
-        r = rng.uniform(0.7, 2.2)
-        create_uv_sphere(f"TundraBoulder_{bi}", r, (bx_r, by_r, bz + r * 0.25), col, mats["boulder"],
-                         scale=(rng.uniform(0.8, 1.5), rng.uniform(0.8, 1.5), rng.uniform(0.45, 0.85)),
-                         rotation=(0, 0, rng.uniform(0, 6.28)), u_seg=10, v_seg=7)
+        if bz > 11.0 or terrain_slope(bx_r, by_r) > 0.36:
+            continue
+        r = rng.uniform(0.75, 2.3)
+        bm_b = bmesh.new()
+        bmesh.ops.create_icosphere(bm_b, subdivisions=2, radius=r)
+        sx, sy, sz = rng.uniform(0.9, 1.6), rng.uniform(0.8, 1.4), rng.uniform(0.45, 0.85)
+        for v in bm_b.verts:
+            jag = 1.0 + 0.18 * math.sin(v.co.x * 2.1 + bi) * math.cos(v.co.y * 2.3 - bi)
+            v.co.x *= sx * jag
+            v.co.y *= sy * jag
+            v.co.z *= sz * (0.95 + 0.12 * math.sin(v.co.z * 3.0 + bi))
+        # Sink boulder cleanly below local min terrain height so it NEVER floats on slopes!
+        bz_min = min(bz, get_terrain_z(bx_r + r, by_r), get_terrain_z(bx_r - r, by_r), get_terrain_z(bx_r, by_r + r), get_terrain_z(bx_r, by_r - r))
+        bmesh.ops.transform(bm_b, matrix=Matrix.Translation((bx_r, by_r, bz_min + r * 0.12)) @ Euler((0, 0, rng.uniform(0, 6.28)), 'XYZ').to_matrix().to_4x4(), verts=bm_b.verts)
+        m_b = bpy.data.meshes.new(f"TundraCrag_{bi}")
+        bm_b.to_mesh(m_b)
+        bm_b.free()
+        o_b = bpy.data.objects.new(f"TundraCrag_{bi}", m_b)
+        link_obj(o_b, col)
+        o_b.data.materials.append(mats["boulder"])
 
+    # Rustic Wooden Approach Fences lining the southern approach road & wheat fields
+    for fi in range(7):
+        fy_p = -58.0 + fi * 4.4
+        if abs(fy_p - stream_center_y(0)) < 5.5:
+            continue
+        rx_c = 2.6 * math.sin((fy_p + 14.0) * 0.06)
+        for side_s in (-1, 1):
+            fx_p = rx_c + side_s * 3.45
+            fz_p = get_terrain_z(fx_p, fy_p)
+            create_cylinder(f"RoadFencePost_{fi}_{side_s}", 0.09, 0.08, 1.25, (fx_p, fy_p, fz_p + 0.52), col, mats["bark"], segments=7)
+            if fi < 6 and abs((fy_p + 4.4) - stream_center_y(0)) >= 5.5:
+                fy_n = fy_p + 4.4
+                fx_n = 2.6 * math.sin((fy_n + 14.0) * 0.06) + side_s * 3.45
+                fz_n = get_terrain_z(fx_n, fy_n)
+                mx, my, mz = (fx_p + fx_n) * 0.5, (fy_p + fy_n) * 0.5, (fz_p + fz_n) * 0.5
+                dy_r, dx_r, dz_r = fy_n - fy_p, fx_n - fx_p, fz_n - fz_p
+                rlen = math.hypot(dx_r, dy_r)
+                yaw_r = math.atan2(dy_r, dx_r)
+                pitch_r = -math.atan2(dz_r, max(0.01, rlen))
+                create_box(f"RoadFenceRailA_{fi}_{side_s}", (rlen, 0.08, 0.10), (mx, my, mz + 0.92), col, mats["dark_timber"], rotation=(0, pitch_r, yaw_r))
+                create_box(f"RoadFenceRailB_{fi}_{side_s}", (rlen, 0.08, 0.10), (mx, my, mz + 0.52), col, mats["dark_timber"], rotation=(0, pitch_r, yaw_r))
+
+    # Tundra Wildflower & Heather Tufts along roadsides, riverbanks & meadows!
+    bm_grass = bmesh.new()
+    bm_flowers = bmesh.new()
+    for _ in range(160):
+        gx = rng.uniform(-74, 74)
+        gy = rng.uniform(-64, 58)
+        if abs(gx) < 35 and -22 < gy < 74:
+            continue
+        if abs(gy - stream_center_y(gx)) < 3.6:
+            continue
+        gz = get_terrain_z(gx, gy)
+        if gz > 13.5:
+            continue
+        # 3 crossed grass/heather blades per tuft
+        for bl in range(3):
+            ba = rng.uniform(0, 6.28)
+            bh = rng.uniform(0.45, 0.92)
+            bw = rng.uniform(0.28, 0.52)
+            ca, sa = math.cos(ba), math.sin(ba)
+            v0 = bm_grass.verts.new((gx - ca * bw, gy - sa * bw, gz - 0.05))
+            v1 = bm_grass.verts.new((gx + ca * bw, gy + sa * bw, gz - 0.05))
+            v2 = bm_grass.verts.new((gx + rng.uniform(-0.14, 0.14), gy + rng.uniform(-0.14, 0.14), gz + bh))
+            bm_grass.faces.new((v0, v1, v2))
+        if rng.random() < 0.42:
+            fres = bmesh.ops.create_icosphere(bm_flowers, subdivisions=1, radius=rng.uniform(0.14, 0.24))
+            bmesh.ops.translate(bm_flowers, vec=(gx, gy, gz + rng.uniform(0.32, 0.56)), verts=fres["verts"])
+
+    m_gr = bpy.data.meshes.new("Tundra_GrassTufts")
+    bm_grass.to_mesh(m_gr)
+    bm_grass.free()
+    o_gr = bpy.data.objects.new("Tundra_GrassTufts", m_gr)
+    link_obj(o_gr, col)
+    o_gr.data.materials.append(mats["pine"])
+
+    m_fl = bpy.data.meshes.new("Tundra_Wildflowers")
+    bm_flowers.to_mesh(m_fl)
+    bm_flowers.free()
+    o_fl = bpy.data.objects.new("Tundra_Wildflowers", m_fl)
+    link_obj(o_fl, col)
+    o_fl.data.materials.append(mats["sacred_blossom"])
+
+    # Natural Multi-Layered Drooping Nordic Pine Forests (strictly grounded in valley & gentle foothills!)
     pine_coords = []
-    for _ in range(85):
-        px = rng.uniform(-94, 94)
-        py = rng.uniform(-68, 82)
+    for _ in range(125):
+        px = rng.uniform(-90, 90)
+        py = rng.uniform(-66, 74)
         if abs(px) < 36 and -28 < py < 76:
             continue
         if abs(px) < 11 and -68 < py < -15:
@@ -704,21 +791,53 @@ def build_landscape(col, mats):
             continue
         if math.hypot(px - cvx, py - cvy) < 8.5 or math.hypot(px - smx, py - smy) < 8.0 or math.hypot(px - ssx, py - ssy) < 10.0:
             continue
-        pine_coords.append((px, py, rng.uniform(6.5, 12.5)))
+        pz_chk = get_terrain_z(px, py)
+        if pz_chk > 11.5 or terrain_slope(px, py) > 0.38:
+            continue
+        pine_coords.append((px, py, rng.uniform(7.2, 13.8)))
 
     bm_trunks = bmesh.new()
     bm_needles = bmesh.new()
-    for px, py, ph in pine_coords:
-        pz = get_terrain_z(px, py)
-        res = bmesh.ops.create_cone(bm_trunks, cap_ends=True, segments=7, radius1=ph * 0.038, radius2=ph * 0.01, depth=ph * 0.72)
-        bmesh.ops.translate(bm_trunks, vec=(px, py, pz + ph * 0.34), verts=res["verts"])
-        for ti in range(4):
-            t = ti / 3.0
-            r_bot = ph * (0.24 - 0.14 * t)
-            h_cone = ph * 0.30
-            z_c = pz + ph * (0.30 + 0.20 * ti)
-            cres = bmesh.ops.create_cone(bm_needles, cap_ends=True, segments=8, radius1=r_bot, radius2=0.05, depth=h_cone)
-            bmesh.ops.translate(bm_needles, vec=(px, py, z_c), verts=cres["verts"])
+    for p_idx, (px, py, ph) in enumerate(pine_coords):
+        pz = get_terrain_z(px, py) - 0.65  # Sink trunk base cleanly 0.65m into terrain!
+        lean_x = rng.uniform(-0.18, 0.18)
+        lean_y = rng.uniform(-0.18, 0.18)
+        # Tapered organic bark trunk
+        res = bmesh.ops.create_cone(bm_trunks, cap_ends=True, segments=8, radius1=ph * 0.044, radius2=ph * 0.008, depth=ph * 0.88)
+        bmesh.ops.translate(bm_trunks, vec=(px, py, pz + ph * 0.40), verts=res["verts"])
+        # 6 staggered irregular bough tiers with drooping tips & scalloped branch lobes!
+        tiers = 6
+        for ti in range(tiers):
+            t = ti / (tiers - 1)
+            tier_z = pz + ph * (0.24 + 0.64 * t)
+            base_r = ph * (0.26 * (1.0 - 0.72 * (t ** 1.15)))
+            tier_h = ph * (0.20 - 0.05 * t)
+            lobes = 7 if ti < 4 else 5
+            ang_off = rng.uniform(0, 6.28)
+            for li in range(lobes):
+                la = ang_off + (2.0 * math.pi * li / lobes) + rng.uniform(-0.16, 0.16)
+                l_len = base_r * rng.uniform(0.84, 1.24)
+                droop = -l_len * (0.22 + 0.12 * (1.0 - t))
+                ca, sa = math.cos(la), math.sin(la)
+                px_l, py_l = -sa, ca
+                w_b = l_len * 0.44
+                cx_t = px + lean_x * t
+                cy_t = py + lean_y * t
+                # Sculpted 3D diamond pine bough frond (top ridge + drooping tip + underside volume)
+                v_root = bm_needles.verts.new((cx_t, cy_t, tier_z + tier_h * 0.48))
+                v_midL = bm_needles.verts.new((cx_t + ca * l_len * 0.52 + px_l * w_b, cy_t + sa * l_len * 0.52 + py_l * w_b, tier_z + droop * 0.35))
+                v_midR = bm_needles.verts.new((cx_t + ca * l_len * 0.52 - px_l * w_b, cy_t + sa * l_len * 0.52 - py_l * w_b, tier_z + droop * 0.35))
+                v_tip  = bm_needles.verts.new((cx_t + ca * l_len, cy_t + sa * l_len, tier_z + droop))
+                v_under = bm_needles.verts.new((cx_t + ca * l_len * 0.42, cy_t + sa * l_len * 0.42, tier_z - tier_h * 0.25))
+                bm_needles.faces.new((v_root, v_midL, v_tip))
+                bm_needles.faces.new((v_root, v_tip, v_midR))
+                bm_needles.faces.new((v_midL, v_under, v_tip))
+                bm_needles.faces.new((v_tip, v_under, v_midR))
+                bm_needles.faces.new((v_root, v_under, v_midL))
+                bm_needles.faces.new((v_root, v_midR, v_under))
+        # Pointed natural pine crown spire
+        spire = bmesh.ops.create_cone(bm_needles, cap_ends=True, segments=6, radius1=ph * 0.065, radius2=0.02, depth=ph * 0.16)
+        bmesh.ops.translate(bm_needles, vec=(px + lean_x, py + lean_y, pz + ph * 0.94), verts=spire["verts"])
 
     m_tr = bpy.data.meshes.new("NordicPines_Trunks")
     bm_trunks.to_mesh(m_tr)
@@ -744,7 +863,8 @@ def build_brazier(name, location, col, mats, add_light=True, energy=260.0):
     link_obj(root, col)
     create_box(f"{name}_Pedestal", (0.78, 0.78, 0.85), (0, 0, 0.42), col, mats["nordic_stone"], bevel=0.03, parent=root)
     create_cylinder(f"{name}_Bowl", 0.36, 0.52, 0.32, (0, 0, 0.98), col, mats["iron"], segments=10, parent=root)
-    create_uv_sphere(f"{name}_Embers", 0.34, (0, 0, 1.15), col, mats["fire_glow"], scale=(1.0, 1.0, 0.65), parent=root)
+    # Recessed dark-orange coal bed inside bowl (no bright white dome sticking out!)
+    create_uv_sphere(f"{name}_Embers", 0.36, (0, 0, 1.04), col, mats["fire_glow"], scale=(1.0, 1.0, 0.28), parent=root)
     if add_light:
         ld = bpy.data.lights.new(f"{name}_Light", type='POINT')
         ld.energy = energy
@@ -798,18 +918,55 @@ def build_nordic_cottage(name, location, yaw, col, mats, scale=1.0, thatch=True,
     hdr_h = max(0.3, wall_h - door_h)
     create_box(f"{name}_WallFrontHdr", (door_w + 0.1, t, hdr_h), (0, -d * 0.5 + t * 0.5, floor_z + door_h + hdr_h * 0.5), col, wall_mat, parent=root)
 
-    # Timber framing posts & beams
+    # Timber framing posts, stone wainscoting, diagonal Nordic half-timbering & crossed gable finials!
     for sx in (-w * 0.5, w * 0.5):
         for sy in (-d * 0.5, 0.0, d * 0.5):
-            create_box(f"{name}_Post_{sx}_{sy}", (0.24, 0.24, wall_h + 0.1), (sx, sy, floor_z + wall_h * 0.5), col, mats["dark_timber"], parent=root)
-    create_box(f"{name}_BeamTop", (w + 0.22, d + 0.22, 0.24), (0, 0, floor_z + wall_h), col, mats["dark_timber"], parent=root)
+            create_box(f"{name}_Post_{sx}_{sy}", (0.26, 0.26, wall_h + 0.12), (sx, sy, floor_z + wall_h * 0.5), col, mats["dark_timber"], parent=root)
+        # Side stone wainscoting & horizontal timber belt course
+        create_box(f"{name}_StoneWainscotS_{sx}", (0.10, d + 0.06, 0.92), (sx + (0.04 if sx > 0 else -0.04), 0, floor_z + 0.46), col, mats["nordic_stone"], parent=root)
+        create_box(f"{name}_BeltBeamS_{sx}", (0.14, d + 0.12, 0.18), (sx + (0.05 if sx > 0 else -0.05), 0, floor_z + 0.96), col, mats["dark_timber"], parent=root)
+        # Diagonal Nordic corner timber braces
+        for sy_b, ang_b in [(-d * 0.25, 0.55), (d * 0.25, -0.55)]:
+            create_box(f"{name}_DiagBrace_{sx}_{sy_b}", (0.12, 1.55, 0.14), (sx + (0.04 if sx > 0 else -0.04), sy_b, floor_z + wall_h * 0.62), col, mats["dark_timber"], rotation=(ang_b, 0, 0), parent=root)
+    # Front/back stone wainscoting & timber belt course (split around front doorway)
+    create_box(f"{name}_StoneWainscotB", (w + 0.06, 0.10, 0.92), (0, d * 0.5 + 0.04, floor_z + 0.46), col, mats["nordic_stone"], parent=root)
+    create_box(f"{name}_BeltBeamB", (w + 0.12, 0.14, 0.18), (0, d * 0.5 + 0.05, floor_z + 0.96), col, mats["dark_timber"], parent=root)
+    for fs_x in (-door_w * 0.5 - side_w * 0.5, door_w * 0.5 + side_w * 0.5):
+        create_box(f"{name}_StoneWainscotF_{fs_x:.1f}", (side_w, 0.10, 0.92), (fs_x, -d * 0.5 - 0.04, floor_z + 0.46), col, mats["nordic_stone"], parent=root)
+        create_box(f"{name}_BeltBeamF_{fs_x:.1f}", (side_w + 0.06, 0.14, 0.18), (fs_x, -d * 0.5 - 0.05, floor_z + 0.96), col, mats["dark_timber"], parent=root)
 
-    # Steep Pitched Roof + Ridge + Chimney
+    create_box(f"{name}_BeamTop", (w + 0.26, d + 0.26, 0.26), (0, 0, floor_z + wall_h), col, mats["dark_timber"], parent=root)
+
+    # Steep Pitched Roof + Carved Ridge + Crossed Nordic Gable Finials + Chimney!
     roof_mat = mats["thatch"] if thatch else mats["shingle"]
-    create_pitched_roof(f"{name}_Roof", w, d, 2.75, 0.50, (0, 0, floor_z + wall_h - 0.1), col, roof_mat, parent=root)
-    create_box(f"{name}_Ridge", (0.22, d + 1.50, 0.24), (0, 0, floor_z + wall_h + 2.65), col, mats["dark_timber"], parent=root)
+    create_pitched_roof(f"{name}_Roof", w, d, 2.75, 0.54, (0, 0, floor_z + wall_h - 0.1), col, roof_mat, parent=root)
+    create_box(f"{name}_Ridge", (0.24, d + 1.56, 0.26), (0, 0, floor_z + wall_h + 2.65), col, mats["dark_timber"], parent=root)
+    # Iconic Skyrim crossed timber gable finials at front & back roof peaks!
+    for end_y in (-d * 0.5 - 0.62, d * 0.5 + 0.62):
+        create_box(f"{name}_FinialL_{end_y:.1f}", (0.14, 0.16, 1.35), (-0.18, end_y, floor_z + wall_h + 2.72), col, mats["dark_timber"], rotation=(0, -0.58, 0), parent=root)
+        create_box(f"{name}_FinialR_{end_y:.1f}", (0.14, 0.16, 1.35), (0.18, end_y, floor_z + wall_h + 2.72), col, mats["dark_timber"], rotation=(0, 0.58, 0), parent=root)
     if interior_type != "temple":
-        create_box(f"{name}_Chimney", (0.95, 0.95, wall_h + 3.0), (w * 0.34, d * 0.32, floor_z + (wall_h + 3.0) * 0.5), col, mats["nordic_stone"], bevel=0.03, parent=root)
+        create_box(f"{name}_Chimney", (1.02, 1.02, wall_h + 3.1), (w * 0.34, d * 0.32, floor_z + (wall_h + 3.1) * 0.5), col, mats["nordic_stone"], bevel=0.03, parent=root)
+        create_box(f"{name}_ChimneyCap", (1.22, 1.22, 0.18), (w * 0.34, d * 0.32, floor_z + wall_h + 3.12), col, mats["nordic_stone"], parent=root)
+
+    # Small Timber Entry Awning & Hanging Shop/Inn Sign!
+    create_box(f"{name}_DoorAwning", (door_w + 0.9, 1.15, 0.10), (0, -d * 0.5 - 0.45, floor_z + door_h + 0.35), col, mats["shingle"], rotation=(-0.32, 0, 0), parent=root)
+    if interior_type in ("tavern", "bakery", "temple", "scholar"):
+        sign_mat = mats["cloth_gold"] if interior_type in ("tavern", "temple") else mats["warm_plank"]
+        create_box(f"{name}_SignArm", (0.08, 1.05, 0.08), (door_w * 0.5 + 0.45, -d * 0.5 - 0.52, floor_z + door_h + 0.42), col, mats["iron"], parent=root)
+        create_box(f"{name}_HangingSign", (0.07, 0.72, 0.52), (door_w * 0.5 + 0.45, -d * 0.5 - 0.72, floor_z + door_h + 0.05), col, sign_mat, bevel=0.01, parent=root)
+
+    # Warm Glowing Exterior Windows with Dark Timber Mullions & Sills!
+    for wx in (-w * 0.34, w * 0.34):
+        create_box(f"{name}_WinF_{wx:.1f}", (0.85, 0.14, 0.95), (wx, -d * 0.5 - 0.02, floor_z + 1.55), col, mats["warm_window"], parent=root)
+        create_box(f"{name}_WinF_Sill_{wx:.1f}", (1.02, 0.24, 0.10), (wx, -d * 0.5 - 0.06, floor_z + 1.04), col, mats["dark_timber"], parent=root)
+        create_box(f"{name}_WinF_MullV_{wx:.1f}", (0.06, 0.18, 0.96), (wx, -d * 0.5 - 0.04, floor_z + 1.55), col, mats["dark_timber"], parent=root)
+        create_box(f"{name}_WinF_MullH_{wx:.1f}", (0.88, 0.18, 0.06), (wx, -d * 0.5 - 0.04, floor_z + 1.55), col, mats["dark_timber"], parent=root)
+    for wy in (-d * 0.24, d * 0.24):
+        create_box(f"{name}_WinSL_{wy:.1f}", (0.14, 0.95, 0.95), (-w * 0.5 - 0.02, wy, floor_z + 1.55), col, mats["warm_window"], parent=root)
+        create_box(f"{name}_WinSL_Sill_{wy:.1f}", (0.24, 1.10, 0.10), (-w * 0.5 - 0.06, wy, floor_z + 1.04), col, mats["dark_timber"], parent=root)
+        create_box(f"{name}_WinSR_{wy:.1f}", (0.14, 0.95, 0.95), (w * 0.5 + 0.02, wy, floor_z + 1.55), col, mats["warm_window"], parent=root)
+        create_box(f"{name}_WinSR_Sill_{wy:.1f}", (0.24, 1.10, 0.10), (w * 0.5 + 0.06, wy, floor_z + 1.04), col, mats["dark_timber"], parent=root)
 
     # Doorframe & Hinged Swinging Door
     create_box(f"{name}_DoorFrameL", (0.14, 0.30, door_h + 0.08), (-door_w * 0.5 - 0.05, -d * 0.5 + t * 0.5, floor_z + door_h * 0.5), col, mats["dark_timber"], parent=root)
@@ -826,22 +983,27 @@ def build_nordic_cottage(name, location, yaw, col, mats, scale=1.0, thatch=True,
     create_box(f"{hinge_name}_IronBand2", (door_w - 0.14, 0.11, 0.08), ((door_w - 0.08) * 0.5, 0, 1.55), col, mats["iron"], parent=door_hinge)
     create_uv_sphere(f"{hinge_name}_Handle", 0.045, (door_w - 0.22, -0.07, 1.02), col, mats["iron"], parent=door_hinge)
 
-    # Warm Glowing Exterior Windows
-    for wx in (-w * 0.34, w * 0.34):
-        create_box(f"{name}_WinF_{wx:.1f}", (0.85, 0.14, 0.95), (wx, -d * 0.5 - 0.02, floor_z + 1.55), col, mats["warm_window"], parent=root)
-    for wy in (-d * 0.24, d * 0.24):
-        create_box(f"{name}_WinSL_{wy:.1f}", (0.14, 0.95, 0.95), (-w * 0.5 - 0.02, wy, floor_z + 1.55), col, mats["warm_window"], parent=root)
-        create_box(f"{name}_WinSR_{wy:.1f}", (0.14, 0.95, 0.95), (w * 0.5 + 0.02, wy, floor_z + 1.55), col, mats["warm_window"], parent=root)
-
-    # Tailored Walkable Interior Furnishings
+    # Rich, Lived-In Skyrim Interior Furnishings!
     if interior_type == "tavern":
-        create_box("Tavern_BarCounter", (3.6, 0.75, 1.05), (-0.8, 1.8, floor_z + 0.52), col, mats["dark_timber"], bevel=0.02, parent=root)
+        create_box("Tavern_Rug", (2.8, 3.6, 0.03), (0.0, -0.6, floor_z + 0.05), col, mats["cloth_red"], parent=root)
+        create_box("Tavern_BarCounter", (3.6, 0.78, 1.05), (-0.8, 1.8, floor_z + 0.52), col, mats["dark_timber"], bevel=0.02, parent=root)
+        create_box("Tavern_BarTop", (3.72, 0.88, 0.08), (-0.8, 1.8, floor_z + 1.06), col, mats["warm_plank"], parent=root)
+        for mi in range(4):
+            create_cylinder(f"Tavern_Tankard_{mi}", 0.055, 0.068, 0.16, (-2.0 + mi * 0.65, 1.72, floor_z + 1.18), col, mats["cloth_gold" if mi % 2 else "iron"], parent=root)
         for ki in range(3):
-            create_cylinder(f"Tavern_Keg_{ki}", 0.28, 0.28, 0.68, (-2.0 + ki * 0.85, 3.2, floor_z + 0.55), col, mats["warm_plank"], rotation=(math.pi / 2, 0, 0), parent=root)
-        create_box("Tavern_IndoorHearth", (1.3, 1.8, 1.15), (w * 0.5 - 0.8, 2.2, floor_z + 0.58), col, mats["nordic_stone"], parent=root)
+            create_cylinder(f"Tavern_Keg_{ki}", 0.29, 0.29, 0.70, (-2.0 + ki * 0.85, 3.2, floor_z + 0.55), col, mats["warm_plank"], rotation=(math.pi / 2, 0, 0), parent=root)
+        create_box("Tavern_IndoorHearth", (1.35, 2.0, 1.25), (w * 0.5 - 0.82, 2.2, floor_z + 0.62), col, mats["nordic_stone"], parent=root)
+        create_box("Tavern_HearthMantle", (1.45, 2.2, 0.16), (w * 0.5 - 0.82, 2.2, floor_z + 1.32), col, mats["dark_timber"], parent=root)
         create_uv_sphere("Tavern_IndoorFire", 0.42, (w * 0.5 - 0.95, 2.2, floor_z + 0.55), col, mats["fire_glow"], scale=(0.8, 1.1, 0.8), parent=root)
+        create_uv_sphere("Tavern_Cauldron", 0.28, (w * 0.5 - 0.95, 2.2, floor_z + 0.95), col, mats["iron"], scale=(1.0, 1.0, 0.82), parent=root)
+        # Wall mounted shields & warm wall lanterns
+        for wi, wy_s in enumerate([-2.2, 0.4]):
+            create_cylinder(f"Tavern_WallShield_{wi}", 0.42, 0.42, 0.08, (-w * 0.5 + 0.30, wy_s, floor_z + 2.15), col, mats["cloth_gold" if wi == 0 else "cloth_red"], rotation=(0, math.pi / 2, 0), parent=root)
         for ti, (tx, ty) in enumerate([(-1.6, -1.2), (1.5, -1.0)]):
             create_box(f"Tavern_Table_{ti}", (1.55, 1.05, 0.08), (tx, ty, floor_z + 0.76), col, mats["warm_plank"], parent=root)
+            create_cylinder(f"Tavern_Candle_{ti}", 0.035, 0.035, 0.18, (tx, ty, floor_z + 0.89), col, mats["cloth_cream"], parent=root)
+            create_uv_sphere(f"Tavern_CandleFlame_{ti}", 0.04, (tx, ty, floor_z + 1.00), col, mats["fire_glow"], parent=root)
+            create_uv_sphere(f"Tavern_StewBowl_{ti}", 0.13, (tx + 0.38, ty - 0.12, floor_z + 0.84), col, mats["dark_timber"], scale=(1.1, 1.1, 0.5), parent=root)
             for lx in (-0.65, 0.65):
                 for ly in (-0.42, 0.42):
                     create_box(f"Tavern_TLeg_{ti}_{lx}_{ly}", (0.08, 0.08, 0.74), (tx + lx, ty + ly, floor_z + 0.37), col, mats["dark_timber"], parent=root)
@@ -855,50 +1017,85 @@ def build_nordic_cottage(name, location, yaw, col, mats, scale=1.0, thatch=True,
         create_box(f"{bname}_Frame", (1.15, 2.0, 0.36), (0, 0, 0.18), col, mats["dark_timber"], parent=bed_root)
         create_box(f"{bname}_Mattress", (1.05, 1.9, 0.22), (0, 0, 0.42), col, mats["cloth_cream"], parent=bed_root)
         create_box(f"{bname}_Blanket", (1.08, 1.35, 0.12), (0, -0.22, 0.54), col, mats["cloth_red"], parent=bed_root)
+        create_uv_sphere(f"{bname}_Pillow", 0.22, (0, 0.66, 0.58), col, mats["cloth_cream"], scale=(1.5, 0.85, 0.4), parent=bed_root)
 
     elif interior_type == "bakery":
-        # Glowing Stone Bread Oven, Wooden Baker's Counter, Fresh Loaves & Flour Sacks!
-        create_box("Bakery_StoneOven", (1.8, 1.6, 1.65), (1.3, 2.1, floor_z + 0.82), col, mats["nordic_stone"], bevel=0.04, parent=root)
-        create_uv_sphere("Bakery_OvenGlow", 0.42, (0.55, 2.1, floor_z + 0.92), col, mats["fire_glow"], scale=(0.6, 0.9, 0.7), parent=root)
-        create_box("Bakery_Counter", (3.0, 0.78, 0.96), (-0.8, 0.4, floor_z + 0.48), col, mats["warm_plank"], bevel=0.02, parent=root)
-        for li in range(4):
-            create_uv_sphere(f"Bakery_Loaf_{li}", 0.14, (-1.8 + li * 0.45, 0.35, floor_z + 1.03), col, mats["thatch"], scale=(1.25, 0.85, 0.65), parent=root)
-        for si in range(2):
-            create_cylinder(f"Bakery_FlourSack_{si}", 0.28, 0.22, 0.72, (-1.8 + si * 0.65, 2.5, floor_z + 0.36), col, mats["cloth_cream"], parent=root)
+        # Glowing Arched Stone Bread Oven, Tiered Bread Shelves, Flour Barrels & Kneading Bench!
+        create_box("Bakery_StoneOven", (1.85, 1.65, 1.75), (1.3, 2.1, floor_z + 0.86), col, mats["nordic_stone"], bevel=0.05, parent=root)
+        create_cylinder("Bakery_OvenChimney", 0.48, 0.38, 1.5, (1.4, 2.2, floor_z + 2.3), col, mats["nordic_stone"], parent=root)
+        create_uv_sphere("Bakery_OvenGlow", 0.44, (0.48, 2.1, floor_z + 0.94), col, mats["fire_glow"], scale=(0.55, 0.95, 0.72), parent=root)
+        create_box("Bakery_Counter", (3.0, 0.82, 0.96), (-0.8, 0.4, floor_z + 0.48), col, mats["warm_plank"], bevel=0.02, parent=root)
+        # Tiered Bread Shelf along back wall loaded with loaves & sweetrolls
+        create_box("Bakery_ShelfFrame", (2.2, 0.46, 2.0), (-1.2, 3.0, floor_z + 1.0), col, mats["dark_timber"], parent=root)
+        for sh_z in (0.75, 1.25, 1.75):
+            for bi in range(4):
+                create_uv_sphere(f"Bakery_ShelfLoaf_{sh_z}_{bi}", 0.14, (-1.95 + bi * 0.48, 2.86, floor_z + sh_z), col, mats["thatch"], scale=(1.25, 0.85, 0.65), parent=root)
+        for li in range(5):
+            create_uv_sphere(f"Bakery_Loaf_{li}", 0.14, (-1.9 + li * 0.44, 0.35, floor_z + 1.03), col, mats["thatch"], scale=(1.25, 0.85, 0.65), parent=root)
+        for si in range(3):
+            create_cylinder(f"Bakery_FlourSack_{si}", 0.28, 0.22, 0.72, (-1.9 + si * 0.62, 2.15, floor_z + 0.36), col, mats["cloth_cream"], parent=root)
 
     elif interior_type == "temple":
-        # Temple of the Blossoming Grove: Central Stone Altar, Golden Shrine Emblem, Candles, Healing Bench & Pews!
-        create_box("Temple_AltarDais", (2.6, 1.8, 0.32), (0.0, 2.3, floor_z + 0.16), col, mats["nordic_stone"], parent=root)
-        create_box("Temple_Altar", (1.8, 0.95, 0.96), (0.0, 2.4, floor_z + 0.80), col, mats["nordic_stone"], bevel=0.03, parent=root)
-        create_uv_sphere("Temple_ShrineGlow", 0.28, (0.0, 2.4, floor_z + 1.48), col, mats["fire_glow"], parent=root)
-        create_box("Temple_Banner", (1.2, 0.06, 2.4), (0.0, 3.55, floor_z + 2.0), col, mats["cloth_gold"], parent=root)
-        for pi, py in enumerate([-1.3, 0.2]):
-            create_box(f"Temple_PewL_{pi}", (1.5, 0.48, 0.48), (-1.55, py, floor_z + 0.24), col, mats["dark_timber"], parent=root)
-            create_box(f"Temple_PewR_{pi}", (1.5, 0.48, 0.48), (1.55, py, floor_z + 0.24), col, mats["dark_timber"], parent=root)
+        # Temple of the Blossoming Grove: Central Stone Altar, Golden Shrine, Alchemy Desk with Potion Vials, Pews!
+        create_box("Temple_Carpet", (1.6, 4.8, 0.03), (0.0, -0.2, floor_z + 0.05), col, mats["cloth_gold"], parent=root)
+        create_box("Temple_AltarDais", (2.8, 1.9, 0.32), (0.0, 2.3, floor_z + 0.16), col, mats["nordic_stone"], parent=root)
+        create_box("Temple_Altar", (1.9, 0.98, 0.96), (0.0, 2.4, floor_z + 0.80), col, mats["nordic_stone"], bevel=0.03, parent=root)
+        create_uv_sphere("Temple_ShrineGlow", 0.30, (0.0, 2.4, floor_z + 1.50), col, mats["fire_glow"], parent=root)
+        create_uv_sphere("Temple_BlossomBough", 0.42, (0.0, 2.65, floor_z + 1.85), col, mats["sacred_blossom"], scale=(1.4, 0.7, 0.9), parent=root)
+        create_box("Temple_Banner", (1.35, 0.06, 2.55), (0.0, 3.55, floor_z + 2.0), col, mats["cloth_gold"], parent=root)
+        # Temple Apothecary & Alchemy Desk on the Right Side with Colored Potion Bottles & Books!
+        create_box("Temple_AlchemyDesk", (1.45, 0.72, 0.88), (1.85, 1.65, floor_z + 0.44), col, mats["dark_timber"], parent=root)
+        for vi, (vx, vm) in enumerate([(1.42, "cloth_green"), (1.65, "cloth_red"), (1.88, "cloth_gold"), (2.10, "water")]):
+            create_cylinder(f"Temple_Vial_{vi}", 0.05, 0.03, 0.22, (vx, 1.62, floor_z + 0.99), col, mats[vm], parent=root)
+        create_box("Temple_Tome", (0.34, 0.26, 0.07), (2.25, 1.68, floor_z + 0.92), col, mats["cloth_red"], parent=root)
+        for pi, py in enumerate([-1.4, 0.1]):
+            create_box(f"Temple_PewL_{pi}", (1.55, 0.50, 0.48), (-1.55, py, floor_z + 0.24), col, mats["dark_timber"], parent=root)
+            create_box(f"Temple_PewR_{pi}", (1.55, 0.50, 0.48), (1.55, py, floor_z + 0.24), col, mats["dark_timber"], parent=root)
 
     else:
-        # Cozy Townsfolk Home Interior: Bed, Table, Chair, Personal Chest (+ Bookshelf if scholar)
+        # Cozy Lived-In Townsfolk Home Interior: Hearth, Rug, Quilted Bed, Table + Candle/Bowl, Personal Chest & Role Props!
+        create_box(f"{name}_Rug", (1.8, 2.2, 0.025), (0.0, -0.3, floor_z + 0.04), col, mats["cloth_green" if interior_type == "scholar" else "cloth_red"], parent=root)
+        # Small corner stone hearth fireplace inside every home!
+        create_box(f"{name}_Hearth", (1.15, 0.85, 1.12), (1.65, 2.85, floor_z + 0.56), col, mats["nordic_stone"], parent=root)
+        create_uv_sphere(f"{name}_HearthFire", 0.26, (1.65, 2.48, floor_z + 0.45), col, mats["fire_glow"], scale=(1.0, 0.7, 0.8), parent=root)
+
         bname = bed_name or f"Bed_{name}"
         bed_root = bpy.data.objects.new(bname, None)
         bed_root.location = Vector((-1.65, 1.85, floor_z))
         bed_root.parent = root
         link_obj(bed_root, col)
-        create_box(f"{bname}_Frame", (1.15, 2.05, 0.36), (0, 0, 0.18), col, mats["dark_timber"], parent=bed_root)
-        create_box(f"{bname}_Mattress", (1.05, 1.92, 0.20), (0, 0, 0.42), col, mats["cloth_cream"], parent=bed_root)
+        create_box(f"{bname}_Frame", (1.18, 2.08, 0.36), (0, 0, 0.18), col, mats["dark_timber"], parent=bed_root)
+        create_box(f"{bname}_Headboard", (1.20, 0.12, 0.92), (0, 0.98, 0.46), col, mats["dark_timber"], parent=bed_root)
+        create_box(f"{bname}_Mattress", (1.06, 1.94, 0.20), (0, 0, 0.42), col, mats["cloth_cream"], parent=bed_root)
         blanket_mat = mats["cloth_green"] if interior_type == "scholar" else mats["cloth_red"]
-        create_box(f"{bname}_Blanket", (1.08, 1.35, 0.10), (0, -0.24, 0.53), col, blanket_mat, parent=bed_root)
+        create_box(f"{bname}_Blanket", (1.08, 1.38, 0.10), (0, -0.24, 0.53), col, blanket_mat, parent=bed_root)
         create_uv_sphere(f"{bname}_Pillow", 0.22, (0, 0.68, 0.58), col, mats["cloth_cream"], scale=(1.5, 0.85, 0.4), parent=bed_root)
 
         create_box(f"{name}_Table", (1.35, 0.88, 0.07), (1.35, 0.4, floor_z + 0.76), col, mats["warm_plank"], parent=root)
+        create_cylinder(f"{name}_Candle", 0.032, 0.032, 0.16, (1.58, 0.55, floor_z + 0.88), col, mats["cloth_cream"], parent=root)
+        create_uv_sphere(f"{name}_CandleGlow", 0.035, (1.58, 0.55, floor_z + 0.98), col, mats["fire_glow"], parent=root)
+        create_uv_sphere(f"{name}_Bowl", 0.13, (1.12, 0.32, floor_z + 0.84), col, mats["dark_timber"], scale=(1.1, 1.1, 0.48), parent=root)
         for lx in (-0.56, 0.56):
             for ly in (-0.34, 0.34):
                 create_box(f"{name}_TLeg_{lx}_{ly}", (0.07, 0.07, 0.74), (1.35 + lx, 0.4 + ly, floor_z + 0.37), col, mats["dark_timber"], parent=root)
         create_box(f"{name}_Chair", (0.45, 0.45, 0.45), (1.35, -0.45, floor_z + 0.22), col, mats["dark_timber"], parent=root)
-        create_box(f"{name}_Chest", (0.95, 0.52, 0.52), (-1.65, 0.25, floor_z + 0.26), col, mats["dark_timber"], bevel=0.02, parent=root)
+        create_box(f"{name}_Chest", (0.98, 0.54, 0.54), (-1.65, 0.25, floor_z + 0.27), col, mats["dark_timber"], bevel=0.02, parent=root)
+        create_box(f"{name}_ChestBand", (1.00, 0.56, 0.08), (-1.65, 0.25, floor_z + 0.42), col, mats["iron"], parent=root)
 
         if interior_type == "scholar":
-            create_box("Soren_Bookshelf", (1.6, 0.42, 2.2), (0.6, 3.05, floor_z + 1.1), col, mats["dark_timber"], parent=root)
+            create_box("Soren_Bookshelf", (1.75, 0.44, 2.25), (-0.1, 3.05, floor_z + 1.12), col, mats["dark_timber"], parent=root)
+            for row_z in (0.55, 1.05, 1.55, 1.98):
+                for bk_i in range(6):
+                    bk_m = mats[["cloth_red", "cloth_green", "cloth_gold", "cloth_cream"][(bk_i + int(row_z * 3)) % 4]]
+                    create_box(f"Soren_Book_{row_z}_{bk_i}", (0.14, 0.24, 0.30), (-0.75 + bk_i * 0.26, 2.95, floor_z + row_z), col, bk_m, parent=root)
             create_cylinder("Item_Scroll_01", 0.035, 0.035, 0.32, (1.35, 0.4, floor_z + 0.83), col, mats["cloth_cream"], rotation=(0, math.pi / 2, 0.4), parent=root)
+            for vi, vx in enumerate([1.02, 1.18]):
+                create_cylinder(f"Soren_Vial_{vi}", 0.045, 0.028, 0.18, (vx, 0.62, floor_z + 0.89), col, mats["cloth_green" if vi == 0 else "cloth_gold"], parent=root)
+        else:
+            # Wall shelf with jars & shield/tool detail in homes
+            create_box(f"{name}_WallShelf", (1.35, 0.32, 0.08), (0.0, 3.12, floor_z + 1.48), col, mats["warm_plank"], parent=root)
+            create_cylinder(f"{name}_ShelfJar1", 0.09, 0.07, 0.26, (-0.32, 3.10, floor_z + 1.65), col, mats["thatch"], parent=root)
+            create_cylinder(f"{name}_ShelfJar2", 0.08, 0.06, 0.22, (0.28, 3.10, floor_z + 1.63), col, mats["cloth_cream"], parent=root)
 
     return root
 
@@ -1041,7 +1238,7 @@ def build_tier1_plains_district(col, mats):
     # Ulfrik's Blacksmith Cottage at (21.5, -7.2), yaw=-90° -> X in [18.0, 25.0], Y in [-9.9, -4.5]
     build_nordic_cottage("Blacksmith_House", (21.5, -7.2, z1), math.radians(-90), col, mats, scale=0.98, thatch=False,
                          interior_type="home", door_name="Door_Blacksmith", bed_name="Bed_Ulfrik")
-    # Open-Air Forge Pavilion at (13.4, -7.2) -> X in [11.1, 15.7] (2.3m wide clear path to Ulfrik's door!)
+    # Open-Air Forge Pavilion at (13.4, -7.2) -> X in [11.1, 15.7] with Bellows, Weapon Rack & Grindstone!
     fx, fy = 13.4, -7.2
     for px in (-2.0, 2.0):
         for py in (-1.6, 1.6):
@@ -1050,9 +1247,33 @@ def build_tier1_plains_district(col, mats):
     create_box("Forge_Hearth", (1.8, 1.4, 1.05), (fx + 0.8, fy, z1 + 0.52), col, mats["nordic_stone"], bevel=0.04)
     create_box("Forge_ChimneyHood", (1.5, 1.2, 2.4), (fx + 0.9, fy, z1 + 2.4), col, mats["nordic_stone"])
     create_uv_sphere("Forge_Embers", 0.52, (fx + 0.55, fy, z1 + 1.05), col, mats["fire_glow"], scale=(1.0, 0.85, 0.45))
+    # Leather Forge Bellows feeding coals
+    create_box("Forge_Bellows", (0.85, 0.55, 0.32), (fx + 0.85, fy + 1.15, z1 + 1.02), col, mats["dark_timber"], rotation=(0.24, 0, 0))
     create_cylinder("Anvil_Stump", 0.34, 0.30, 0.72, (fx - 0.85, fy + 0.2, z1 + 0.36), col, mats["bark"], segments=12)
     create_box("Anvil_Body", (0.72, 0.26, 0.26), (fx - 0.85, fy + 0.2, z1 + 0.85), col, mats["iron"], bevel=0.02)
     create_box("Forge_Trough", (1.1, 0.52, 0.55), (fx - 0.9, fy - 1.0, z1 + 0.28), col, mats["dark_timber"])
+    create_box("Forge_TroughWater", (0.94, 0.38, 0.06), (fx - 0.9, fy - 1.0, z1 + 0.52), col, mats["water"])
+    # Weapon Rack & Spinning Grindstone beside Forge!
+    create_box("Forge_WeaponRackFrame", (1.35, 0.28, 1.32), (fx - 0.35, fy + 1.48, z1 + 0.66), col, mats["dark_timber"])
+    for si in range(3):
+        create_box(f"Forge_SwordBlade_{si}", (0.07, 0.03, 1.05), (fx - 0.78 + si * 0.42, fy + 1.42, z1 + 0.82), col, mats["iron"])
+        create_box(f"Forge_SwordGuard_{si}", (0.24, 0.05, 0.06), (fx - 0.78 + si * 0.42, fy + 1.42, z1 + 1.18), col, mats["cloth_gold"])
+    create_cylinder("Forge_Grindstone", 0.36, 0.36, 0.16, (fx + 1.55, fy - 1.45, z1 + 0.62), col, mats["nordic_stone"], rotation=(math.pi / 2, 0, 0), segments=14)
+    create_box("Forge_GrindStand", (0.65, 0.48, 0.48), (fx + 1.55, fy - 1.45, z1 + 0.24), col, mats["dark_timber"])
+
+    # Market Square Wooden Merchant Cart (parked neatly at (-3.8, -8.8) clear of main gate road!)
+    mcx, mcy = -4.2, -8.8
+    create_box("MarketCart_Bed", (2.1, 1.25, 0.52), (mcx, mcy, z1 + 0.72), col, mats["warm_plank"], rotation=(0, 0, 0.22), bevel=0.02)
+    for wy_c in (-0.68, 0.68):
+        create_cylinder(f"MarketCart_Wheel_{wy_c}", 0.46, 0.46, 0.10, (mcx - wy_c * math.sin(0.22), mcy + wy_c * math.cos(0.22), z1 + 0.46), col, mats["dark_timber"], rotation=(math.pi / 2, 0, 0.22), segments=14)
+    create_cylinder("MarketCart_Barrel", 0.28, 0.28, 0.62, (mcx - 0.35, mcy, z1 + 1.12), col, mats["dark_timber"])
+    create_box("MarketCart_Sack", (0.62, 0.48, 0.42), (mcx + 0.38, mcy + 0.10, z1 + 1.05), col, mats["cloth_cream"], rotation=(0, 0, 0.4))
+
+    # Hanging Wrought-Iron Street Lanterns lighting the Market Plaza & West Residential Lane!
+    for l_idx, (lx, ly) in enumerate([(-11.2, -4.5), (-11.2, 4.8), (11.2, -1.5), (4.6, 8.8)]):
+        create_box(f"StreetLantern_Post_{l_idx}", (0.14, 0.14, 3.15), (lx, ly, z1 + 1.58), col, mats["dark_timber"])
+        create_box(f"StreetLantern_Arm_{l_idx}", (0.72, 0.08, 0.08), (lx + (0.32 if lx < 0 else -0.32), ly, z1 + 3.02), col, mats["iron"])
+        create_box(f"StreetLantern_Glass_{l_idx}", (0.24, 0.24, 0.34), (lx + (0.60 if lx < 0 else -0.60), ly, z1 + 2.74), col, mats["warm_window"])
 
     # --- NORTHEAST TAVERN QUARTER ---
     # 2-Story Bannered Tavern at (20.8, +7.6), yaw=-90°, scale=1.12 -> X in [16.0, 25.6], Y in [4.0, 11.2]
@@ -1061,7 +1282,9 @@ def build_tier1_plains_district(col, mats):
     # Outdoor Tavern Firepit & Benches at (11.8, +7.6)
     tx, ty = 11.8, 7.6
     create_cylinder("TavernFire_Ring", 1.15, 1.25, 0.38, (tx, ty, z1 + 0.19), col, mats["nordic_stone"], segments=12, smooth=False)
-    create_uv_sphere("TavernFire_LogsGlow", 0.58, (tx, ty, z1 + 0.42), col, mats["fire_glow"], scale=(1.0, 1.0, 0.65))
+    create_uv_sphere("TavernFire_LogsGlow", 0.56, (tx, ty, z1 + 0.26), col, mats["fire_glow"], scale=(1.0, 1.0, 0.24))
+    create_cylinder("TavernFire_LogA", 0.10, 0.10, 1.15, (tx, ty, z1 + 0.34), col, mats["bark"], rotation=(math.pi / 2, 0, 0.6))
+    create_cylinder("TavernFire_LogB", 0.10, 0.10, 1.15, (tx, ty, z1 + 0.36), col, mats["bark"], rotation=(math.pi / 2, 0, -0.7))
     for bi, ang in enumerate([0.4, 2.3, 4.2]):
         bx = tx + math.cos(ang) * 2.15
         by = ty + math.sin(ang) * 2.15
@@ -1093,10 +1316,19 @@ def build_tier1_plains_district(col, mats):
         create_box(f"Tier12_StepRetainerLow_{side}", (25.2, 3.8, 4.4), (sx, 15.8, 2.90), col, mats["nordic_stone"], bevel=0.04)
         # Upper retaining wall rising flush to Tier 2 (Y in [17.5..21.2], top at Z=7.2)
         create_box(f"Tier12_StepRetainerHigh_{side}", (25.2, 3.8, 6.4), (sx, 19.3, 4.00), col, mats["nordic_stone"], bevel=0.04)
-        # Decorative planter shrubs along the mid terrace ledge
+        # Sculpted Nordic Stone Planter Boxes with spiky leafy ferns & distinct pink/gold blossom sprigs!
         for pi in range(3):
             px = sx - 7.5 + pi * 7.5
-            create_uv_sphere(f"Tier12_Shrub_{side}_{pi}", 0.95, (px, 15.8, 5.45), col, mats["pine"], scale=(1.2, 0.9, 0.75), u_seg=10, v_seg=7)
+            create_box(f"Tier12_Planter_{side}_{pi}", (2.15, 1.25, 0.58), (px, 15.8, 5.29), col, mats["nordic_stone"], bevel=0.03)
+            create_box(f"Tier12_Soil_{side}_{pi}", (1.88, 0.98, 0.10), (px, 15.8, 5.56), col, mats["dirt_road"])
+            for fi in range(6):
+                fa = fi * (math.pi / 3.0) + 0.25
+                fx_p = px + math.cos(fa) * 0.52
+                fy_p = 15.8 + math.sin(fa) * 0.26
+                create_cylinder(f"Tier12_Fern_{side}_{pi}_{fi}", 0.18, 0.02, 0.68, (fx_p, fy_p, 5.84), col, mats["pine"], rotation=(0.35 * math.sin(fa), -0.35 * math.cos(fa), fa), segments=5)
+            for bi_f, (bx_f, by_f) in enumerate([(-0.45, 0.05), (0.02, -0.06), (0.48, 0.04)]):
+                create_cylinder(f"Tier12_FlowerStem_{side}_{pi}_{bi_f}", 0.03, 0.03, 0.48, (px + bx_f, 15.8 + by_f, 5.82), col, mats["pine"], segments=5)
+                create_uv_sphere(f"Tier12_FlowerHead_{side}_{pi}_{bi_f}", 0.13, (px + bx_f, 15.8 + by_f, 6.08), col, mats["sacred_blossom"], scale=(1.2, 1.2, 0.65), u_seg=7, v_seg=5)
 
 
 # ---------------------------------------------------------------------------
@@ -1227,18 +1459,52 @@ def build_tier2_wind_district(col, mats):
     # Great Blossoming Sacred Tree at the center of Tier 2 (0, 31.0)
     build_sacred_tree((0.0, 31.0, z2), col, mats)
 
-    # Companions Mead Hall ("Jorrvaskr") on the East Terrace at (19.0, 31.0)
+    # WALKABLE Companions Mead Hall ("Jorrvaskr") on the East Terrace at (19.0, 31.0)
+    # Hollow Viking longship hall with hinged West Door (facing Sacred Tree Plaza), indoor hearth, weapon racks & mead tables!
     mx, my = 19.0, 31.0
-    create_box("MeadHall_Base", (7.4, 12.2, 1.4), (mx, my, z2 + 0.65), col, mats["nordic_stone"], bevel=0.05)
-    create_box("MeadHall_Walls", (6.4, 11.2, 2.4), (mx, my, z2 + 2.4), col, mats["dark_timber"])
+    m_fz = z2 + 0.44
+    mw, md, m_wh = 6.6, 11.4, 3.1
+    m_wt = 0.28
+    m_dw, m_dh = 1.45, 2.35
+    create_box("MeadHall_Base", (7.4, 12.2, 0.46), (mx, my, z2 + 0.22), col, mats["nordic_stone"], bevel=0.04)
+    create_box("MeadHall_InteriorFloor", (mw - 0.1, md - 0.1, 0.08), (mx, my, m_fz), col, mats["warm_plank"])
+    # Flush entry step on West front (X = mx - mw/2 = 15.7)
+    create_box("MeadHall_EntryStep", (1.1, 2.2, 0.24), (mx - mw * 0.5 - 0.45, my, z2 + 0.12), col, mats["nordic_stone"])
+    # Hollow Perimeter Walls (East, North, South + Split West Wall with real doorway!)
+    create_box("MeadHall_WallEast", (m_wt, md, m_wh), (mx + mw * 0.5 - m_wt * 0.5, my, m_fz + m_wh * 0.5), col, mats["dark_timber"])
+    create_box("MeadHall_WallNorth", (mw, m_wt, m_wh), (mx, my + md * 0.5 - m_wt * 0.5, m_fz + m_wh * 0.5), col, mats["dark_timber"])
+    create_box("MeadHall_WallSouth", (mw, m_wt, m_wh), (mx, my - md * 0.5 + m_wt * 0.5, m_fz + m_wh * 0.5), col, mats["dark_timber"])
+    m_side = (md - m_dw) * 0.5
+    m_wx = mx - mw * 0.5 + m_wt * 0.5
+    create_box("MeadHall_WallWestS", (m_wt, m_side, m_wh), (m_wx, my - m_dw * 0.5 - m_side * 0.5, m_fz + m_wh * 0.5), col, mats["dark_timber"])
+    create_box("MeadHall_WallWestN", (m_wt, m_side, m_wh), (m_wx, my + m_dw * 0.5 + m_side * 0.5, m_fz + m_wh * 0.5), col, mats["dark_timber"])
+    create_box("MeadHall_WallWestHdr", (m_wt, m_dw + 0.1, m_wh - m_dh), (m_wx, my, m_fz + m_dh + (m_wh - m_dh) * 0.5), col, mats["dark_timber"])
+    # Hinged Jorrvaskr Door (Door_MeadHall)
+    mh_hinge = bpy.data.objects.new("Door_MeadHall", None)
+    mh_hinge.location = Vector((m_wx, my - m_dw * 0.5 + 0.04, m_fz))
+    link_obj(mh_hinge, col)
+    create_box("Door_MeadHall_Leaf", (0.10, m_dw - 0.08, m_dh - 0.04), (0, (m_dw - 0.08) * 0.5, (m_dh - 0.04) * 0.5), col, mats["warm_plank"], bevel=0.01, parent=mh_hinge)
+    create_box("Door_MeadHall_Band1", (0.13, m_dw - 0.16, 0.09), (0, (m_dw - 0.08) * 0.5, 0.65), col, mats["iron"], parent=mh_hinge)
+    create_box("Door_MeadHall_Band2", (0.13, m_dw - 0.16, 0.09), (0, (m_dw - 0.08) * 0.5, 1.72), col, mats["iron"], parent=mh_hinge)
+    # Jorrvaskr Interior: Central Longship Firepit, Mead Tables, Shields & Weapon Racks!
+    create_box("MeadHall_HearthRim", (1.45, 2.8, 0.34), (mx + 0.3, my, m_fz + 0.17), col, mats["nordic_stone"], bevel=0.03)
+    create_uv_sphere("MeadHall_HearthFire", 0.50, (mx + 0.3, my, m_fz + 0.24), col, mats["fire_glow"], scale=(0.8, 1.4, 0.22))
+    create_cylinder("MeadHall_HearthLog", 0.11, 0.11, 1.75, (mx + 0.3, my, m_fz + 0.34), col, mats["bark"], rotation=(math.pi / 2, 0, 0.15))
+    for ty_m in (my - 3.3, my + 3.3):
+        create_box(f"MeadHall_Table_{ty_m:.1f}", (2.4, 1.15, 0.09), (mx + 0.4, ty_m, m_fz + 0.78), col, mats["warm_plank"])
+        create_box(f"MeadHall_Bench_{ty_m:.1f}", (2.1, 0.44, 0.46), (mx + 0.4, ty_m + (-0.95 if ty_m > my else 0.95), m_fz + 0.23), col, mats["dark_timber"])
+        create_cylinder(f"MeadHall_Horn_{ty_m:.1f}", 0.06, 0.08, 0.18, (mx + 0.1, ty_m, m_fz + 0.91), col, mats["cloth_gold"])
+    for si, sy_s in enumerate([-3.4, -1.2, 1.2, 3.4]):
+        create_cylinder(f"MeadHall_WallShield_{si}", 0.48, 0.48, 0.09, (mx + mw * 0.5 - 0.36, my + sy_s, m_fz + 1.85), col, mats["cloth_red" if si % 2 else "cloth_gold"], rotation=(0, math.pi / 2, 0))
+    # Upturned Viking Longship Roof Hull!
     hull_mesh = bpy.data.meshes.new("MeadHall_VikingKeelRoof")
     hbm = bmesh.new()
     profile = [
         (-3.9, 0.0), (-3.7, 1.35), (-3.1, 2.65), (-2.0, 3.85), (-0.85, 4.75), (0.0, 5.35),
         (0.85, 4.75), (2.0, 3.85), (3.1, 2.65), (3.7, 1.35), (3.9, 0.0)
     ]
-    v_f = [hbm.verts.new((mx + px, my - 6.3, z2 + 3.1 + pz)) for px, pz in profile]
-    v_b = [hbm.verts.new((mx + px, my + 6.3, z2 + 3.1 + pz)) for px, pz in profile]
+    v_f = [hbm.verts.new((mx + px, my - 6.3, m_fz + m_wh - 0.2 + pz)) for px, pz in profile]
+    v_b = [hbm.verts.new((mx + px, my + 6.3, m_fz + m_wh - 0.2 + pz)) for px, pz in profile]
     for i in range(len(profile) - 1):
         hbm.faces.new((v_f[i], v_f[i + 1], v_b[i + 1], v_b[i]))
     hbm.faces.new(v_f)
@@ -1248,9 +1514,9 @@ def build_tier2_wind_district(col, mats):
     hull_obj = bpy.data.objects.new("MeadHall_VikingKeelRoof", hull_mesh)
     link_obj(hull_obj, col)
     hull_obj.data.materials.append(mats["shingle"])
-    create_box("MeadHall_KeelRidge", (0.38, 14.2, 0.55), (mx, my, z2 + 8.55), col, mats["dark_timber"])
-    for wy in (-3.2, 0.0, 3.2):
-        create_box(f"MeadHall_Win_{wy}", (0.16, 1.2, 1.15), (mx - 3.28, my + wy, z2 + 2.55), col, mats["warm_window"])
+    create_box("MeadHall_KeelRidge", (0.38, 14.2, 0.55), (mx, my, m_fz + m_wh + 5.25), col, mats["dark_timber"])
+    for wy in (-3.2, 3.2):
+        create_box(f"MeadHall_Win_{wy}", (0.16, 1.2, 1.15), (mx - 3.38, my + wy, m_fz + 1.85), col, mats["warm_window"])
 
     # Companions Training Yard outside Mead Hall
     for di, (tdx, tdy) in enumerate([(mx - 6.2, my + 3.2), (mx - 6.2, my - 2.4)]):
@@ -1365,12 +1631,23 @@ def build_tier3_keep(col, mats):
     # ------------------------------------------------------------------
     # FURNISHED DRAGONSREACH THRONE HALL INTERIOR!
     # ------------------------------------------------------------------
-    # 1. Central Long Nordic Firepit down the heart of the hall (Y = 58.6)
+    # 1. Central Long Nordic Firepit down the heart of the hall (Y = 58.6) with Charred Logs & Recessed Ember Bed + Chandeliers!
     create_box("Keep_HearthRim", (2.1, 3.4, 0.36), (0.0, ky - 1.9, fz + 0.18), col, mats["nordic_stone"], bevel=0.03)
-    create_uv_sphere("Keep_HearthFire", 0.65, (0.0, ky - 1.9, fz + 0.40), col, mats["fire_glow"], scale=(0.85, 1.6, 0.55))
+    create_uv_sphere("Keep_HearthFire", 0.62, (0.0, ky - 1.9, fz + 0.24), col, mats["fire_glow"], scale=(0.85, 1.6, 0.20))
+    create_cylinder("Keep_HearthLogA", 0.12, 0.12, 2.1, (0.0, ky - 1.9, fz + 0.34), col, mats["bark"], rotation=(math.pi / 2, 0, 0.18))
+    create_cylinder("Keep_HearthLogB", 0.11, 0.11, 1.9, (0.14, ky - 1.85, fz + 0.38), col, mats["bark"], rotation=(math.pi / 2, 0, -0.25))
+    for ci, cy_ch in enumerate([ky - 2.4, ky + 1.4]):
+        create_cylinder(f"Keep_ChandelierChain_{ci}", 0.04, 0.04, 2.4, (0.0, cy_ch, fz + 6.4), col, mats["iron"])
+        create_cylinder(f"Keep_ChandelierRing_{ci}", 1.15, 1.15, 0.10, (0.0, cy_ch, fz + 5.15), col, mats["iron"], segments=16)
+        for ca_i in range(6):
+            ca = ca_i * math.pi / 3.0
+            create_uv_sphere(f"Keep_ChandelierFlame_{ci}_{ca_i}", 0.09, (math.cos(ca) * 1.08, cy_ch + math.sin(ca) * 1.08, fz + 5.32), col, mats["fire_glow"])
 
-    # 2. Raised Stone Throne Dais & Jarl Balgruuf's High Carved Throne (Y = 64.5..65.5)
+    # 2. Raised Stone Throne Dais & Jarl Balgruuf's High Carved Throne (Y = 64.5..65.5) + Sculpted Wolf Pelt Rug!
     create_box("Keep_ThroneDais", (5.4, 3.2, 0.42), (0.0, ky + 4.4, fz + 0.21), col, mats["nordic_stone"], bevel=0.03)
+    create_uv_sphere("Keep_ThronePeltBody", 1.18, (0.0, ky + 3.85, fz + 0.43), col, mats["bark"], scale=(1.15, 1.05, 0.035), u_seg=16, v_seg=8)
+    for paw_x, paw_y in [(-1.05, 3.15), (1.05, 3.15), (-0.95, 4.55), (0.95, 4.55)]:
+        create_uv_sphere(f"Keep_ThronePeltPaw_{paw_x}_{paw_y}", 0.36, (paw_x, ky + paw_y, fz + 0.43), col, mats["bark"], scale=(1.1, 1.25, 0.03), u_seg=10, v_seg=6)
     create_box("Keep_ThroneStep", (3.6, 0.75, 0.20), (0.0, ky + 2.6, fz + 0.10), col, mats["nordic_stone"])
     # High Carved Nordic Throne facing South (-Y) down the hall!
     th_y = ky + 4.8

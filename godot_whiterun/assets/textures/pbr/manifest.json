@@ -1,0 +1,85 @@
+{
+  "stone_wall": {
+    "id": "castle_wall_varriation",
+    "diff": "/textures/pbr/stone_wall/diff.jpg",
+    "nor": "/textures/pbr/stone_wall/nor.jpg",
+    "rough": "/textures/pbr/stone_wall/rough.jpg"
+  },
+  "cobblestone": {
+    "id": "cobblestone_floor_08",
+    "diff": "/textures/pbr/cobblestone/diff.jpg",
+    "nor": "/textures/pbr/cobblestone/nor.jpg",
+    "rough": "/textures/pbr/cobblestone/rough.jpg"
+  },
+  "warm_plank": {
+    "id": "brown_planks_04",
+    "diff": "/textures/pbr/warm_plank/diff.jpg",
+    "nor": "/textures/pbr/warm_plank/nor.jpg",
+    "rough": "/textures/pbr/warm_plank/rough.jpg"
+  },
+  "dark_timber": {
+    "id": "bark_brown_02",
+    "diff": "/textures/pbr/dark_timber/diff.jpg",
+    "nor": "/textures/pbr/dark_timber/nor.jpg",
+    "rough": "/textures/pbr/dark_timber/rough.jpg"
+  },
+  "roof_shingle": {
+    "id": "grey_roof_tiles_02",
+    "diff": "/textures/pbr/roof_shingle/diff.jpg",
+    "nor": "/textures/pbr/roof_shingle/nor.jpg",
+    "rough": "/textures/pbr/roof_shingle/rough.jpg"
+  },
+  "plaster": {
+    "id": "damaged_plaster",
+    "diff": "/textures/pbr/plaster/diff.jpg",
+    "nor": "/textures/pbr/plaster/nor.jpg",
+    "rough": "/textures/pbr/plaster/rough.jpg"
+  },
+  "tundra_grass": {
+    "id": "aerial_grass_rock",
+    "diff": "/textures/pbr/tundra_grass/diff.jpg",
+    "nor": "/textures/pbr/tundra_grass/nor.jpg",
+    "rough": "/textures/pbr/tundra_grass/rough.jpg"
+  },
+  "cliff_rock": {
+    "id": "cliff_side",
+    "diff": "/textures/pbr/cliff_rock/diff.jpg",
+    "nor": "/textures/pbr/cliff_rock/nor.jpg",
+    "rough": "/textures/pbr/cliff_rock/rough.jpg"
+  },
+  "dirt_road": {
+    "id": "brown_mud_rocks_01",
+    "diff": "/textures/pbr/dirt_road/diff.jpg",
+    "nor": "/textures/pbr/dirt_road/nor.jpg",
+    "rough": "/textures/pbr/dirt_road/rough.jpg"
+  },
+  "leather": {
+    "id": "brown_leather",
+    "diff": "/textures/pbr/leather/diff.jpg",
+    "nor": "/textures/pbr/leather/nor.jpg",
+    "rough": "/textures/pbr/leather/rough.jpg"
+  },
+  "fabric": {
+    "id": "fabric_pattern_07",
+    "nor": "/textures/pbr/fabric/nor.jpg",
+    "rough": "/textures/pbr/fabric/rough.jpg"
+  },
+  "snow": {
+    "id": "snow_02",
+    "diff": "/textures/pbr/snow/diff.jpg",
+    "nor": "/textures/pbr/snow/nor.jpg",
+    "rough": "/textures/pbr/snow/rough.jpg"
+  },
+  "thatch": {
+    "id": "roof_07",
+    "diff": "/textures/pbr/thatch/diff.jpg",
+    "nor": "/textures/pbr/thatch/nor.jpg",
+    "rough": "/textures/pbr/thatch/rough.jpg"
+  },
+  "iron_metal": {
+    "id": "rusty_metal_02",
+    "diff": "/textures/pbr/iron_metal/diff.jpg",
+    "nor": "/textures/pbr/iron_metal/nor.jpg",
+    "rough": "/textures/pbr/iron_metal/rough.jpg"
+  }
+}

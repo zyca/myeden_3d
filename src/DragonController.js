@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createSkyrimNormalMaps } from './worldEnhancer.js';
 
 /**
  * Living Mountaintop Dragon Lair & Vivid Autonomous Nordic Dragon Controller.
@@ -120,10 +121,12 @@ export class DragonController {
     this.loaded = false;
 
     // Autonomous flight state: 'perched' | 'roar' | 'takeoff' | 'soaring' | 'landing'
+    // Spaced naturally (~3-4 min real time, ~once per 1-2 game days) so citizens enjoy normal town life,
+    // conversations & collaborations between rare dramatic Dragon flyovers (user can also click 🐉 Dragon anytime!).
     this.state = 'perched';
     this.stateTimer = 0;
-    this.perchWait = 16 + Math.random() * 12; // First flight happens ~16-28s in!
-    this.roarCooldown = 8;
+    this.perchWait = 320 + Math.random() * 180;
+    this.roarCooldown = 85;
     this.flightDuration = 42;
     this.flightProgress = 0;
     this.fireBreathActive = false;
@@ -180,12 +183,30 @@ export class DragonController {
       gltfLoader.loadAsync('/models/dragon.glb'),
     ]);
 
-    // 1. Setup Ancient Mountaintop Dragon Lair
+    // 1. Setup Ancient Mountaintop Dragon Lair with Skyrim Weathered Stone Normal Maps!
+    const lairNorms = createSkyrimNormalMaps();
+    const touchedLairMats = new Set();
     lairGltf.scene.traverse((obj) => {
       if (obj.isMesh) {
         obj.castShadow = true;
         obj.receiveShadow = true;
         obj.userData.interactType = 'dragon_lair';
+        const m = obj.material;
+        if (m && !touchedLairMats.has(m)) {
+          touchedLairMats.add(m);
+          const mn = (m.name || '').toLowerCase();
+          if (mn.includes('stone') || mn.includes('rock') || mn.includes('basalt')) {
+            m.normalMap = mn.includes('rock') ? lairNorms.terrainNormal : lairNorms.stoneNormal;
+            m.normalScale = new THREE.Vector2(0.62, 0.62);
+            m.roughness = 0.88;
+            m.needsUpdate = true;
+          } else if (mn.includes('snow')) {
+            m.normalMap = lairNorms.terrainNormal;
+            m.normalScale = new THREE.Vector2(0.32, 0.32);
+            m.roughness = 0.78;
+            m.needsUpdate = true;
+          }
+        }
       }
     });
     this.lairGroup.add(lairGltf.scene);
@@ -247,8 +268,7 @@ export class DragonController {
     this.lairGroup.add(this.runeLight);
 
     // Twin massive blazing ritual braziers facing Whiterun (wide at X=±6.2, Z=+6.8 in Three.js)
-    const flameOuterMat = new THREE.MeshBasicMaterial({ color: 0xff6214, transparent: true, opacity: 0.72 });
-    const flameInnerMat = new THREE.MeshBasicMaterial({ color: 0xffdc72, transparent: true, opacity: 0.90 });
+    // Pure layered volumetric additive flame sprites (ZERO geometric cones!)
     for (const bx of [-6.2, 6.2]) {
       const bz = 6.8;
       const pt = new THREE.PointLight(0xff7d28, 34, 32, 1.4);
@@ -256,20 +276,25 @@ export class DragonController {
       this.lairGroup.add(pt);
 
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({
-        map: this._fireTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.78,
+        map: this._fireTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.72,
       }));
       sp.position.set(bx, 3.1, bz);
       sp.scale.set(2.4, 2.4, 1);
       this.lairGroup.add(sp);
 
-      const fg = new THREE.Group();
-      fg.position.set(bx, 2.55, bz);
-      const outer = new THREE.Mesh(new THREE.ConeGeometry(0.46, 1.35, 8), flameOuterMat);
-      outer.position.y = 0.6;
-      const inner = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.85, 7), flameInnerMat);
-      inner.position.y = 0.42;
-      fg.add(outer, inner);
-      this.lairGroup.add(fg);
+      const outer = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: this._fireTex, color: 0xff6214, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.90,
+      }));
+      outer.position.set(bx, 3.18, bz);
+      outer.scale.set(1.55, 2.25, 1);
+      this.lairGroup.add(outer);
+
+      const inner = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: this._fireTex, color: 0xffe484, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.95,
+      }));
+      inner.position.set(bx, 2.98, bz);
+      inner.scale.set(0.92, 1.45, 1);
+      this.lairGroup.add(inner);
 
       this.lairLights.push({ light: pt, sprite: sp, phase: Math.random() * 6.28 });
       this.lairFlames.push({ outer, inner, phase: Math.random() * 6.28 });
@@ -462,7 +487,7 @@ export class DragonController {
         this.flightProgress = 0;
         this.flightDuration = 38 + Math.random() * 10;
         // Alert Whiterun citizens below occasionally when the dragon sweeps out!
-        if (simRunning && elapsed - this.lastAlertTime > 75 && this.onDragonEvent) {
+        if (simRunning && elapsed - this.lastAlertTime > 240 && this.onDragonEvent) {
           this.lastAlertTime = elapsed;
           this.onDragonEvent('A massive crimson-and-obsidian dragon roared from its mountaintop lair and is circling high above Dragonsreach and Whiterun!');
         }
@@ -514,7 +539,7 @@ export class DragonController {
       if (t >= 1) {
         this.state = 'perched';
         this.stateTimer = 0;
-        this.perchWait = 24 + Math.random() * 18;
+        this.perchWait = 340 + Math.random() * 180;
         this.playAnimation('Perched_Idle', 0.5);
       }
     }

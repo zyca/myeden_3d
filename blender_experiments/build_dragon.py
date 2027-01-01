@@ -15,7 +15,9 @@ from mathutils import Vector, Euler, Matrix
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 OUT_FILE = os.path.abspath(os.path.join(SCRIPT_DIR, "..", "public", "models", "dragon.glb"))
+GODOT_OUT_FILE = os.path.abspath(os.path.join(SCRIPT_DIR, "..", "godot_whiterun", "assets", "models", "dragon.glb"))
 os.makedirs(os.path.dirname(OUT_FILE), exist_ok=True)
+os.makedirs(os.path.dirname(GODOT_OUT_FILE), exist_ok=True)
 
 
 def clear_scene():
@@ -469,27 +471,29 @@ def build_animations(arm):
         st.name = name
         arm.animation_data.action = None
 
-    # 1. Perched_Idle: Proud gargoyle-like perched posture with wings folded UP & BACK behind shoulders
-    #    (local Z aligned to +World Z: for L wing (+Y=-X), +X tilts UP, +Z sweeps BACK; for R wing (+Y=+X), +X tilts UP, -Z sweeps BACK!)
-    push("Perched_Idle", 72, lambda t: (lambda s, c: ({
-        "Root": (12 + 1.5 * s, 0, 0),
-        "Chest": (10 + 2.5 * s, 0, 0),
-        "Neck1": (14 + 3 * s, 0, 10 * s),
-        "Neck2": (-10 + 2 * c, 0, 14 * s),
-        "Head": (-12 + 3 * s, 0, 12 * c),
-        "Jaw": (-4 - 2 * abs(s), 0, 0),
-        # Tail curls gracefully to the right side so it NEVER pokes into the Word Wall behind!
-        "Tail1": (-10, 0, 34 + 6 * s),
-        "Tail2": (-4, 0, 42 + 8 * c),
-        "Tail3": (0, 0, 38 - 6 * s),
-        "Tail4": (4, 0, 28 - 5 * c),
-        "WingUpper_L": (46 + 3 * s, 0, 56),
-        "WingFore_L": (-16, 0, -104),
-        "WingHand_L": (-36, 0, -28),
-        "WingUpper_R": (46 + 3 * s, 0, -56),
-        "WingFore_R": (-16, 0, 104),
-        "WingHand_R": (-36, 0, 28),
-    }, (0, 0, 0.04 * s)))(math.sin(6.283 * t), math.cos(6.283 * t)))
+    # 1. Perched_Idle: Grounded gargoyle-like Skyrim Word Wall perch!
+    #    ZERO Root vertical bobbing -> hind talons stay locked 0.000m flush on altar stone!
+    #    Wings folded tightly back & tucked over flanks; only chest breathes, head scans & tail shifts!
+    push("Perched_Idle", 96, lambda t: (lambda s, c: ({
+        "Root": (0.0, 0.0, 0.0),
+        "Chest": (14.0 + 2.6 * s, 0.0, 0.0),
+        "Neck1": (16.0 + 3.0 * s, 0.0, 12.0 * s),
+        "Neck2": (-10.0 + 2.2 * c, 0.0, 16.0 * s),
+        "Head": (-14.0 + 2.8 * s, 0.0, 14.0 * c),
+        "Jaw": (-3.5 - 2.0 * abs(s), 0.0, 0.0),
+        # Tail rests low & curls gracefully along the stone deck (never floats or clips Word Wall!)
+        "Tail1": (-16.0, 0.0, 36.0 + 5.0 * s),
+        "Tail2": (-6.0, 0.0, 44.0 + 6.0 * c),
+        "Tail3": (2.0, 0.0, 36.0 - 5.0 * s),
+        "Tail4": (4.0, 0.0, 26.0 - 4.0 * c),
+        # Majestic Skyrim gargoyle-perched bat-wings swept high & back above the stone deck (tips held high, never clipping floor!)
+        "WingUpper_L": (56.0 + 2.0 * s, 0.0, 52.0),
+        "WingFore_L": (18.0, 0.0, -92.0),
+        "WingHand_L": (22.0, 0.0, -20.0),
+        "WingUpper_R": (56.0 + 2.0 * s, 0.0, -52.0),
+        "WingFore_R": (18.0, 0.0, 92.0),
+        "WingHand_R": (22.0, 0.0, 20.0),
+    }, (0.0, 0.0, 0.0)))(math.sin(6.283 * t), math.cos(6.283 * t)))
 
     # 2. Roar: Rears up, flings massive wings wide & high, cranes neck & opens fiery fanged jaws wide!
     def roar_fn(t):
@@ -588,24 +592,45 @@ def main():
     clear_scene()
     col = bpy.context.scene.collection
 
+    # Deep Ancient Skyrim Alduin / Obsidian Dragon Palette (rich dark charred iron & dark leathery membranes — zero beige washout!)
     mats = {
-        "crimson": make_mat("Mat_DragonCrimson", (0.58, 0.08, 0.06, 1.0), rough=0.38, metal=0.22),
-        "obsidian": make_mat("Mat_DragonObsidian", (0.11, 0.09, 0.12, 1.0), rough=0.32, metal=0.34),
-        "gold_belly": make_mat("Mat_DragonGoldBelly", (0.78, 0.54, 0.18, 1.0), rough=0.34, metal=0.42),
-        "horn": make_mat("Mat_DragonHorn", (0.20, 0.16, 0.13, 1.0), rough=0.36, metal=0.10),
-        "fang": make_mat("Mat_DragonFang", (0.94, 0.90, 0.80, 1.0), rough=0.22, metal=0.05),
-        "membrane": make_mat("Mat_DragonMembrane", (0.72, 0.18, 0.06, 1.0), rough=0.52, metal=0.08,
-                             emission=(0.75, 0.20, 0.04, 1.0), emission_strength=0.22),
-        "eye": make_mat("Mat_DragonEye", (1.0, 0.72, 0.08, 1.0), rough=0.10, metal=0.0,
-                        emission=(1.0, 0.68, 0.06, 1.0), emission_strength=6.5),
-        "maw": make_mat("Mat_DragonMaw", (1.0, 0.32, 0.04, 1.0), rough=0.35, metal=0.0,
-                        emission=(1.0, 0.36, 0.05, 1.0), emission_strength=2.8),
+        "crimson": make_mat("Mat_DragonScales", (0.075, 0.068, 0.066, 1.0), rough=0.62, metal=0.22),
+        "obsidian": make_mat("Mat_DragonObsidian", (0.042, 0.042, 0.048, 1.0), rough=0.46, metal=0.34),
+        "gold_belly": make_mat("Mat_DragonBronzeBelly", (0.20, 0.16, 0.12, 1.0), rough=0.64, metal=0.18),
+        "horn": make_mat("Mat_DragonHorn", (0.16, 0.14, 0.11, 1.0), rough=0.58, metal=0.05),
+        "fang": make_mat("Mat_DragonFang", (0.78, 0.74, 0.64, 1.0), rough=0.30, metal=0.04),
+        "membrane": make_mat("Mat_DragonMembrane", (0.068, 0.054, 0.048, 1.0), rough=0.88, metal=0.0),
+        "eye": make_mat("Mat_DragonEye", (1.0, 0.58, 0.06, 1.0), rough=0.10, metal=0.0,
+                        emission=(1.0, 0.52, 0.05, 1.0), emission_strength=4.2),
+        "maw": make_mat("Mat_DragonMaw", (0.48, 0.12, 0.02, 1.0), rough=0.45, metal=0.0,
+                        emission=(0.68, 0.16, 0.02, 1.0), emission_strength=1.1),
     }
 
     arm = build_armature(col)
     build_dragon_mesh(arm, mats, col)
     build_animations(arm)
 
+    # Guarantee exact Z = 0.000 talon grounding across armature + meshes!
+    claw_min_z = None
+    for o in bpy.data.objects:
+        if o.type == 'MESH' and ("Claw" in o.name or "Toe" in o.name or "Foot" in o.name):
+            mz = min((v.co.z for v in o.data.vertices), default=0.0)
+            claw_min_z = mz if claw_min_z is None else min(claw_min_z, mz)
+    if claw_min_z is not None and abs(claw_min_z) > 0.001:
+        bpy.context.view_layer.objects.active = arm
+        bpy.ops.object.mode_set(mode='EDIT')
+        for eb in arm.data.edit_bones:
+            eb.head.z -= claw_min_z
+            eb.tail.z -= claw_min_z
+        bpy.ops.object.mode_set(mode='OBJECT')
+        for o in bpy.data.objects:
+            if o.type == 'MESH':
+                for v in o.data.vertices:
+                    v.co.z -= claw_min_z
+                o.data.update()
+        print(f"  [DRAGON GROUND] Shifted claws by {-claw_min_z*1000:.1f}mm -> exact Z=0.000!")
+
+    import shutil
     bpy.ops.export_scene.gltf(
         filepath=OUT_FILE,
         export_format='GLB',
@@ -614,7 +639,8 @@ def main():
         export_yup=True,
         export_materials='EXPORT',
     )
-    print(f"EXPORTED VIVID ANIMATED DRAGON: {OUT_FILE} ({os.path.getsize(OUT_FILE)/1024:.1f} KB)")
+    shutil.copy2(OUT_FILE, GODOT_OUT_FILE)
+    print(f"EXPORTED SKYRIM NORDIC DRAGON: {OUT_FILE} ({os.path.getsize(OUT_FILE)/1024:.1f} KB) -> synced to Godot!")
 
 
 if __name__ == "__main__":

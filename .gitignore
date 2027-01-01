@@ -29,5 +29,13 @@ __pycache__/
 *.pyc
 
 # Local runtime simulation state & JSONL logs
-data/whiterun_state.json
+data/*.json
 data/logs/
+
+# Downloaded MakeHuman CC0 asset pack zips (extracted to local Blender MPFB data)
+blender_experiments/mpfb_packs/
+
+# Local Godot portable binary & Godot import cache
+tools/
+godot_whiterun/.godot/
+blender_experiments/mocap_bvh/

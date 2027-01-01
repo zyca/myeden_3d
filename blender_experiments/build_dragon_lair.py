@@ -85,8 +85,8 @@ def build_lair():
         "steel": make_mat("Mat_HoardSteel", (0.68, 0.72, 0.76, 1.0), rough=0.28, metal=0.90),
         "bone": make_mat("Mat_BleachedBone", (0.82, 0.78, 0.68, 1.0), rough=0.76),
         "iron": make_mat("Mat_LairIron", (0.12, 0.11, 0.12, 1.0), rough=0.45, metal=0.82),
-        "ember": make_mat("Mat_LairEmber", (1.0, 0.36, 0.06, 1.0), rough=0.4,
-                          emission=(1.0, 0.42, 0.08, 1.0), emission_strength=6.0),
+        "ember": make_mat("Mat_LairEmber", (0.78, 0.18, 0.03, 1.0), rough=0.55,
+                          emission=(0.95, 0.24, 0.03, 1.0), emission_strength=1.55),
     }
 
     # 1. Grounded Ancient Nordic Stone Retaining Plinth (sinks 4.5m cleanly into the solid mountain summit plateau!)
@@ -175,7 +175,7 @@ def build_lair():
         by = -6.8
         add_mesh(f"Lair_BrazierPedestal_{side}", bm_cyl(0.85, 0.68, 1.5, segs=8, loc=(bx, by, 1.25)), mats["stone"], col, smooth=False)
         add_mesh(f"Lair_BrazierBowl_{side}", bm_cyl(0.58, 1.15, 0.72, segs=12, loc=(bx, by, 2.25)), mats["iron"], col)
-        add_mesh(f"Lair_BrazierCoals_{side}", bm_cyl(0.82, 0.88, 0.28, segs=12, loc=(bx, by, 2.52)), mats["ember"], col)
+        add_mesh(f"Lair_BrazierCoals_{side}", bm_cyl(0.76, 0.82, 0.18, segs=12, loc=(bx, by, 2.40)), mats["ember"], col)
 
     # 6. Glittering Ancient Dragon Gold Hoard (mounds of coins, chalices, golden chests, fallen greatsword)
     hoard_spots = [
@@ -226,6 +226,26 @@ def build_lair():
             v.co.x *= 0.85 + 0.3 * math.sin(v.co.y * 2 + bi)
         bmesh.ops.transform(bm_rk, matrix=Matrix.Translation((rx, ry, 0.45)), verts=bm_rk.verts)
         add_mesh(f"Lair_RimRock_{bi}", bm_rk, mats["basalt"], col, smooth=False)
+
+    # Generate box-projected UVs on all lair stone/rock meshes so PBR stone normal & bump maps render crisply!
+    for obj in list(bpy.data.objects):
+        if obj.type != 'MESH' or not obj.data or len(obj.data.polygons) == 0:
+            continue
+        mesh = obj.data
+        if not mesh.uv_layers:
+            mesh.uv_layers.new(name="UVMap")
+        uv_layer = mesh.uv_layers.active.data
+        for poly in mesh.polygons:
+            n = poly.normal
+            ax, ay, az = abs(n.x), abs(n.y), abs(n.z)
+            for li in poly.loop_indices:
+                v = mesh.vertices[mesh.loops[li].vertex_index].co
+                if az >= ax and az >= ay:
+                    uv_layer[li].uv = (v.x * 0.12, v.y * 0.12)
+                elif ax >= ay and ax >= az:
+                    uv_layer[li].uv = (v.y * 0.14, v.z * 0.14)
+                else:
+                    uv_layer[li].uv = (v.x * 0.14, v.z * 0.14)
 
     bpy.ops.export_scene.gltf(
         filepath=OUT_FILE,

@@ -67,33 +67,58 @@ def build_textures():
     tex = {}
 
     def stone_px(u, v):
-        rows, cols = 8, 4
+        # Irregular Skyrim Nordic fieldstone courses with warm ochre/slate variation & mossy mortar!
+        rows, cols = 8, 5
         ry = v * rows
         ri = int(math.floor(ry))
         fy = ry - ri
-        rx = u * cols + (0.5 if ri % 2 else 0.0)
+        row_shift = hash2(ri, 17) * 0.65
+        rx = u * cols + row_shift
         ci = int(math.floor(rx))
         fx = rx - ci
-        if fy < 0.07 or fx < 0.04:
-            return (0.09, 0.09, 0.085)
-        h = hash2(ci % cols, ri % rows)
-        n = smooth_noise(u, v, 8)
-        base = 0.21 + 0.09 * h + 0.06 * n
-        return (base, base * 0.96, base * 0.91)
+        # Slight hand-hewn wavy mortar edges
+        wobble = (smooth_noise(u, v, 16) - 0.5) * 0.06
+        if fy + wobble < 0.065 or fx + wobble < 0.048:
+            moss = smooth_noise(u, v, 10)
+            return (0.065, 0.072 + 0.03 * moss, 0.058)
+        h1 = hash2(ci % cols, ri % rows)
+        h2 = hash2((ci + 3) % cols, (ri + 7) % rows)
+        n = smooth_noise(u, v, 12) * 0.6 + smooth_noise(u, v, 28) * 0.4
+        base = 0.19 + 0.12 * h1 + 0.08 * n
+        warm = (h2 - 0.5) * 0.045
+        moss_hint = max(0.0, smooth_noise(u, v, 6) - 0.68) * 0.16
+        return (
+            max(0.04, min(0.9, base + warm - moss_hint * 0.4)),
+            max(0.04, min(0.9, base * 0.97 + moss_hint * 0.35)),
+            max(0.04, min(0.9, base * 0.91 - warm - moss_hint * 0.3)),
+        )
 
     def cobble_px(u, v):
         rows, cols = 10, 6
         ry = v * rows
         ri = int(math.floor(ry))
         fy = ry - ri
-        rx = u * cols + (0.5 if ri % 2 else 0.0)
+        rx = u * cols + (0.48 if ri % 2 else 0.0) + (hash2(ri, 31) - 0.5) * 0.2
         ci = int(math.floor(rx))
         fx = rx - ci
-        if fy < 0.09 or fx < 0.07:
-            return (0.09, 0.085, 0.075)
+        # Rounded worn edges + earthy dirt between flagstones
+        dx = min(fx, 1.0 - fx)
+        dy = min(fy, 1.0 - fy)
+        edge = min(dx * 1.4, dy)
+        if edge < 0.08:
+            return (0.085, 0.076, 0.060)
         h = hash2(ci % cols, ri % rows)
-        base = 0.20 + 0.09 * h
-        return (base * 1.02, base * 0.98, base * 0.90)
+        n = smooth_noise(u, v, 18)
+        base = 0.18 + 0.11 * h + 0.05 * n
+        return (base * 1.03, base * 0.98, base * 0.89)
+
+    def plaster_px(u, v):
+        # Weathered Nordic wattle-and-daub plaster with organic trowel warmth & subtle soot/earth mottling
+        n1 = smooth_noise(u, v, 6)
+        n2 = smooth_noise(u, v, 18)
+        n3 = smooth_noise(u, v, 36)
+        val = 0.44 + 0.12 * n1 + 0.06 * n2 + 0.03 * n3
+        return (val * 1.05, val * 0.96, val * 0.80)
 
     def shingle_px(u, v):
         rows, cols = 12, 8
@@ -104,14 +129,16 @@ def build_textures():
         ci = int(math.floor(rx))
         fx = rx - ci
         if fy < 0.09 or fx < 0.05:
-            return (0.04, 0.04, 0.042)
+            return (0.035, 0.032, 0.030)
         h = hash2(ci % cols, ri % rows)
-        b = 0.10 + 0.055 * h
-        return (b, b * 0.97, b * 0.95)
+        grain = smooth_noise(u, v, 24)
+        b = 0.095 + 0.065 * h + 0.025 * grain
+        return (b * 1.02, b * 0.96, b * 0.90)
 
     def timber_px(u, v):
-        grain = 0.5 + 0.5 * math.sin(v * 38.0 + smooth_noise(u, v, 6) * 3.0)
-        return (0.12 + 0.06 * grain, 0.072 + 0.036 * grain, 0.038 + 0.018 * grain)
+        grain = 0.5 + 0.5 * math.sin(v * 44.0 + smooth_noise(u, v, 8) * 4.2)
+        knot = smooth_noise(u, v, 14)
+        return (0.105 + 0.065 * grain + 0.02 * knot, 0.062 + 0.038 * grain, 0.032 + 0.018 * grain)
 
     def plank_px(u, v):
         rows = 8
@@ -119,21 +146,23 @@ def build_textures():
         ri = int(math.floor(ry))
         fy = ry - ri
         if fy < 0.05:
-            return (0.07, 0.04, 0.02)
+            return (0.06, 0.035, 0.018)
         h = hash2(ri, 5)
-        g = 0.5 + 0.5 * math.sin(v * 40.0 + smooth_noise(u, v, 6) * 2.5)
-        return (0.24 + 0.08 * h + 0.03 * g, 0.14 + 0.05 * h + 0.02 * g, 0.065 + 0.025 * h)
+        g = 0.5 + 0.5 * math.sin(v * 42.0 + smooth_noise(u, v, 8) * 2.8)
+        return (0.23 + 0.08 * h + 0.035 * g, 0.135 + 0.05 * h + 0.02 * g, 0.062 + 0.024 * h)
 
     def thatch_px(u, v):
-        n = smooth_noise(u, v, 14) * 0.6 + smooth_noise(u, v, 28) * 0.4
-        return (0.28 + 0.15 * n, 0.21 + 0.11 * n, 0.09 + 0.05 * n)
+        straw = 0.5 + 0.5 * math.sin(u * 95.0 + smooth_noise(u, v, 12) * 3.0)
+        n = smooth_noise(u, v, 16) * 0.6 + smooth_noise(u, v, 32) * 0.4
+        return (0.26 + 0.14 * n + 0.05 * straw, 0.19 + 0.10 * n + 0.03 * straw, 0.082 + 0.045 * n)
 
-    tex["stone"] = make_image("Tex_NordicStone", 256, stone_px)
-    tex["cobble"] = make_image("Tex_Cobble", 256, cobble_px)
-    tex["shingle"] = make_image("Tex_Shingle", 128, shingle_px)
-    tex["timber"] = make_image("Tex_Timber", 128, timber_px)
-    tex["plank"] = make_image("Tex_Plank", 128, plank_px)
-    tex["thatch"] = make_image("Tex_Thatch", 128, thatch_px)
+    tex["stone"] = make_image("Tex_NordicStone", 512, stone_px)
+    tex["cobble"] = make_image("Tex_Cobble", 512, cobble_px)
+    tex["plaster"] = make_image("Tex_Plaster", 256, plaster_px)
+    tex["shingle"] = make_image("Tex_Shingle", 256, shingle_px)
+    tex["timber"] = make_image("Tex_Timber", 256, timber_px)
+    tex["plank"] = make_image("Tex_Plank", 256, plank_px)
+    tex["thatch"] = make_image("Tex_Thatch", 256, thatch_px)
     return tex
 
 
@@ -170,33 +199,71 @@ def make_web_mat(name, color=(0.5, 0.5, 0.5, 1.0), rough=0.75, metal=0.0,
 
 
 def bake_terrain_vertex_colors(terr_obj):
+    """Exact analytical slope- & elevation-driven Skyrim Whiterun tundra + dark striated granite cliffs + snow ridges!"""
     mesh = terr_obj.data
     vcol = mesh.color_attributes.new(name="Col", type='BYTE_COLOR', domain='CORNER')
     stops = [
-        (-1.0, (0.10, 0.14, 0.055)),
-        (1.0,  (0.32, 0.25, 0.085)),
-        (9.0,  (0.20, 0.19, 0.090)),
-        (17.5, (0.13, 0.14, 0.165)),
-        (28.0, (0.24, 0.26, 0.30)),
-        (37.0, (0.82, 0.86, 0.92)),
-        (80.0, (0.94, 0.96, 0.99)),
+        (-1.2, (0.09, 0.13, 0.055)),  # lush mossy riverbank
+        (0.8,  (0.30, 0.23, 0.082)),  # golden Skyrim tundra grass
+        (6.5,  (0.22, 0.19, 0.085)),  # dry highland moss & heather
+        (14.0, (0.14, 0.145, 0.135)), # sub-alpine scree
+        (24.0, (0.16, 0.175, 0.205)), # dark Nordic granite base
+        (34.0, (0.62, 0.67, 0.74)),   # snow-dusted highland ridge
+        (50.0, (0.86, 0.90, 0.95)),   # crisp alpine summit snow
+        (85.0, (0.94, 0.96, 0.99)),
     ]
 
     def sample_color(x, y, z):
-        n = math.sin(x * 0.08 + y * 0.06) * 2.2 + math.cos(x * 0.17 - y * 0.14) * 1.4
+        # Analytical gradient directly from get_terrain_z (100% independent of cached normals!)
+        eps = 1.2
+        dzx = (ww.get_terrain_z(x + eps, y) - ww.get_terrain_z(x - eps, y)) / (2.0 * eps)
+        dzy = (ww.get_terrain_z(x, y + eps) - ww.get_terrain_z(x, y - eps)) / (2.0 * eps)
+        slope = math.hypot(dzx, dzy)
+
+        n = (
+            math.sin(x * 0.075 + y * 0.055) * 2.4
+            + math.cos(x * 0.16 - y * 0.13) * 1.4
+            + math.sin(x * 0.34 + y * 0.29) * 0.6
+        )
         zn = z + n
+        base = (0.94, 0.96, 0.99)
         for i in range(len(stops) - 1):
             z0, c0 = stops[i]
             z1, c1 = stops[i + 1]
             if zn <= z1:
                 t = max(0.0, min(1.0, (zn - z0) / max(1e-5, z1 - z0)))
-                return (
+                base = (
                     c0[0] + (c1[0] - c0[0]) * t,
                     c0[1] + (c1[1] - c0[1]) * t,
                     c0[2] + (c1[2] - c0[2]) * t,
-                    1.0,
                 )
-        return (0.94, 0.96, 0.99, 1.0)
+                break
+
+        # CRITICAL SKYRIM ALPINE REALISM: Steep mountain slopes (slope > 0.42) expose dark striated Nordic granite!
+        # Snow clings realistically to summit caps, gullies, and flatter shoulders!
+        if z > 5.0 and slope > 0.34:
+            steep = max(0.0, min(1.0, (slope - 0.34) / 0.58))
+            strata = 0.68 + 0.28 * math.sin(z * 0.85 + x * 0.14 - y * 0.11) + 0.14 * math.cos(x * 0.26 + y * 0.21)
+            rock = (0.125 * strata, 0.135 * strata, 0.162 * strata)
+            # Crisp snow streaks clinging inside vertical mountain gullies & high summit caps
+            gully_snow = max(0.0, math.sin(x * 0.14 - y * 0.10 + z * 0.08)) * (0.48 if z > 28.0 else 0.18)
+            cap_snow = max(0.0, (z - 52.0) / 26.0) * 0.42
+            blend = max(0.0, min(0.92, steep * 0.96 - gully_snow - cap_snow))
+            base = (
+                base[0] * (1.0 - blend) + rock[0] * blend,
+                base[1] * (1.0 - blend) + rock[1] * blend,
+                base[2] * (1.0 - blend) + rock[2] * blend,
+            )
+
+        # Warm sunlit grass/heather variation across the golden tundra valley floor
+        if z < 7.0:
+            patch = 0.5 + 0.5 * math.sin(x * 0.09 - y * 0.08)
+            base = (
+                base[0] * (0.90 + 0.18 * patch),
+                base[1] * (0.92 + 0.14 * patch),
+                base[2] * (0.88 + 0.12 * patch),
+            )
+        return (base[0], base[1], base[2], 1.0)
 
     for poly in mesh.polygons:
         for li in poly.loop_indices:
@@ -211,6 +278,21 @@ def auto_box_uv(obj, scale=0.35):
     if not mesh.uv_layers:
         mesh.uv_layers.new(name="UVMap")
     uv_layer = mesh.uv_layers.active.data
+
+    # Exact [0..1] full-cloth UV mapping for Whiterun Heraldic Banners so the Horse-Head Crest centers cleanly!
+    if "Banner" in obj.name and "BanneredHall" not in obj.name:
+        xs = [v.co.x for v in mesh.vertices]
+        zs = [v.co.z for v in mesh.vertices]
+        min_x, max_x = min(xs), max(xs)
+        min_z, max_z = min(zs), max(zs)
+        dx = max(1e-4, max_x - min_x)
+        dz = max(1e-4, max_z - min_z)
+        for poly in mesh.polygons:
+            for li in poly.loop_indices:
+                v = mesh.vertices[mesh.loops[li].vertex_index].co
+                uv_layer[li].uv = ((v.x - min_x) / dx, (v.z - min_z) / dz)
+        return
+
     sx, sy, sz = obj.scale
     for poly in mesh.polygons:
         n = poly.normal
@@ -236,13 +318,13 @@ def build_web_materials(tex):
         "warm_plank": make_web_mat("Mat_WarmPlank", rough=0.70, img=tex["plank"], uv_scale=(0.6, 0.6)),
         "thatch": make_web_mat("Mat_ThatchRoof", rough=0.92, img=tex["thatch"], uv_scale=(0.5, 0.5)),
         "shingle": make_web_mat("Mat_ShingleRoof", rough=0.74, img=tex["shingle"], uv_scale=(0.45, 0.45)),
-        "plaster": make_web_mat("Mat_Plaster", color=(0.52, 0.46, 0.36, 1.0), rough=0.88),
+        "plaster": make_web_mat("Mat_Plaster", rough=0.88, img=tex["plaster"], uv_scale=(0.4, 0.4)),
         "cloth_red": make_web_mat("Mat_cloth_red", color=(0.52, 0.10, 0.08, 1.0), rough=0.84),
         "cloth_gold": make_web_mat("Mat_cloth_gold", color=(0.70, 0.48, 0.10, 1.0), rough=0.84),
         "cloth_green": make_web_mat("Mat_cloth_green", color=(0.13, 0.32, 0.15, 1.0), rough=0.84),
         "cloth_cream": make_web_mat("Mat_cloth_cream", color=(0.68, 0.62, 0.50, 1.0), rough=0.84),
         "iron": make_web_mat("Mat_Iron", color=(0.10, 0.105, 0.115, 1.0), rough=0.40, metal=0.85),
-        "fire_glow": make_web_mat("Mat_FireGlow", color=(1.0, 0.55, 0.12, 1.0), rough=0.2, emission=(1.0, 0.45, 0.08, 1.0), em_str=4.0),
+        "fire_glow": make_web_mat("Mat_FireGlow", color=(0.45, 0.10, 0.02, 1.0), rough=0.60, emission=(0.90, 0.22, 0.02, 1.0), em_str=1.20),
         "warm_window": make_web_mat("Mat_WarmWindow", color=(1.0, 0.80, 0.42, 1.0), rough=0.2, emission=(1.0, 0.72, 0.30, 1.0), em_str=2.2),
         "water": make_web_mat("Mat_MountainWater", color=(0.08, 0.22, 0.30, 1.0), rough=0.06, metal=0.25),
         "pine": make_web_mat("Mat_PineFoliage", color=(0.06, 0.16, 0.065, 1.0), rough=0.80),
@@ -331,6 +413,9 @@ def build_navgraph_json():
         "sacred_bench_sw":   (-5.5, 25.8, 7.22),
         "sacred_bench_se":   (5.5, 25.8, 7.22),
         "meadhall_front":    (13.8, 31.0, 7.22),
+        "jorrvaskr_door_out":(14.5, 31.0, 7.22),
+        "jorrvaskr_inside":  (17.5, 31.0, 7.68),
+        "jorrvaskr_hearth":  (18.0, 29.2, 7.68),
 
         "soren_door_out":    (-14.6, 26.6, 7.22),
         "soren_home_in":     (-18.2, 26.6, 7.45),
@@ -438,6 +523,9 @@ def build_navgraph_json():
         ("soren_home_in", "soren_bed"),
         ("temple_door_out", "temple_inside"),
         ("plaza_east", "meadhall_front"),
+        ("meadhall_front", "jorrvaskr_door_out"),
+        ("jorrvaskr_door_out", "jorrvaskr_inside"),
+        ("jorrvaskr_inside", "jorrvaskr_hearth"),
         ("plaza_east", "plaza_north"),
         ("plaza_north", "stair2_bot"),
         ("stair2_bot", "stair2_mid"),
@@ -462,15 +550,16 @@ def build_navgraph_json():
     nodes_three = {nid: b2t(*pos) for nid, pos in raw_nodes.items()}
 
     doors = [
-        {"id": "Door_Blacksmith", "label": "Ulfrik's Cottage Door",   "pos": b2t(18.0, -7.2, 3.2), "openAngle": 1.45},
-        {"id": "Door_Tavern",     "label": "Bannered Tavern Door",    "pos": b2t(16.0, 7.6, 3.2),  "openAngle": 1.45},
-        {"id": "Door_Astrid",     "label": "Astrid's Cottage Door",   "pos": b2t(-17.6, -7.8, 3.2),"openAngle": 1.45},
-        {"id": "Door_Alden",      "label": "Alden's Cottage Door",    "pos": b2t(-17.6, 0.8, 3.2), "openAngle": 1.45},
-        {"id": "Door_Bakery",     "label": "Whiterun Bakery Door",    "pos": b2t(-17.4, 9.4, 3.2), "openAngle": 1.45},
-        {"id": "Door_Soren",      "label": "Soren's Sanctuary Door",  "pos": b2t(-15.5, 26.6, 7.4),"openAngle": 1.45},
-        {"id": "Door_Temple",     "label": "Blossoming Temple Door",  "pos": b2t(-15.4, 36.2, 7.4),"openAngle": 1.45},
-        {"id": "Door_KeepL",      "label": "Dragonsreach Keep Door L","pos": b2t(-1.6, 54.0, 12.6),"openAngle": 1.45},
-        {"id": "Door_KeepR",      "label": "Dragonsreach Keep Door R","pos": b2t(1.6, 54.0, 12.6), "openAngle": -1.45},
+        {"id": "Door_Blacksmith", "label": "Ulfrik's Cottage Door",    "pos": b2t(18.0, -7.2, 3.2),  "openAngle": 1.45, "outsideNode": "ulfrik_door_out",    "insideNode": "ulfrik_home_in",   "ownerId": "ulfrik"},
+        {"id": "Door_Tavern",     "label": "Bannered Tavern Door",     "pos": b2t(16.0, 7.6, 3.2),   "openAngle": 1.45, "outsideNode": "tavern_door_out",    "insideNode": "tavern_inside",    "ownerId": "freya"},
+        {"id": "Door_Astrid",     "label": "Astrid's Cottage Door",    "pos": b2t(-17.6, -7.8, 3.2), "openAngle": 1.45, "outsideNode": "astrid_door_out",    "insideNode": "astrid_home_in",   "ownerId": "astrid"},
+        {"id": "Door_Alden",      "label": "Alden's Cottage Door",     "pos": b2t(-17.6, 0.8, 3.2),  "openAngle": 1.45, "outsideNode": "alden_door_out",     "insideNode": "alden_home_in",    "ownerId": "alden"},
+        {"id": "Door_Bakery",     "label": "Whiterun Bakery Door",     "pos": b2t(-17.4, 9.4, 3.2),  "openAngle": 1.45, "outsideNode": "bakery_door_out",    "insideNode": "bakery_inside",    "ownerId": "astrid"},
+        {"id": "Door_Soren",      "label": "Soren's Sanctuary Door",   "pos": b2t(-15.5, 26.6, 7.4), "openAngle": 1.45, "outsideNode": "soren_door_out",     "insideNode": "soren_home_in",    "ownerId": "soren"},
+        {"id": "Door_Temple",     "label": "Blossoming Temple Door",   "pos": b2t(-15.4, 36.2, 7.4), "openAngle": 1.45, "outsideNode": "temple_door_out",    "insideNode": "temple_inside",    "ownerId": "soren"},
+        {"id": "Door_MeadHall",   "label": "Jorrvaskr Mead Hall Door", "pos": b2t(15.85, 31.0, 7.6), "openAngle": 1.45, "outsideNode": "jorrvaskr_door_out", "insideNode": "jorrvaskr_inside", "ownerId": "alden"},
+        {"id": "Door_KeepL",      "label": "Dragonsreach Keep Door L", "pos": b2t(-1.6, 54.0, 12.6), "openAngle": 1.45, "outsideNode": "keep_porch",         "insideNode": "keep_entry",       "ownerId": "balgruuf", "pairId": "Door_KeepR"},
+        {"id": "Door_KeepR",      "label": "Dragonsreach Keep Door R", "pos": b2t(1.6, 54.0, 12.6),  "openAngle": -1.45,"outsideNode": "keep_porch",         "insideNode": "keep_entry",       "ownerId": "balgruuf", "pairId": "Door_KeepL"},
     ]
 
     smart_objects = {
@@ -553,6 +642,15 @@ def build_navgraph_json():
             "district": "Wind District",
             "affordances": ["observe", "patrol", "train"],
             "anim": "Observe",
+        },
+        "jorrvaskr_hall": {
+            "label": "Jorrvaskr Great Mead Hall (Indoors — Hearth, Shields & Mead)",
+            "waypoint": "jorrvaskr_hearth",
+            "facePos": b2t(19.3, 31.0, 8.2),
+            "district": "Jorrvaskr Hall",
+            "affordances": ["sit_and_warm", "drink_mead", "train", "socialize"],
+            "anim": "Sit",
+            "indoor": True,
         },
         "keep_overlook": {
             "label": "Jarl's Keep Panoramic Overlook",
@@ -709,6 +807,7 @@ def build_navgraph_json():
         {"id": "Brazier_KeepTopL",   "pos": b2t(-4.6, 49.4, 13.1)},
         {"id": "Brazier_KeepTopR",   "pos": b2t(4.6, 49.4, 13.1)},
         {"id": "Keep_Hearth",        "pos": b2t(0.0, 58.6, 13.0)},
+        {"id": "MeadHall_Hearth",    "pos": b2t(19.3, 31.0, 8.1)},
         {"id": "Brazier_Throne_L",   "pos": b2t(-2.5, 63.7, 13.6)},
         {"id": "Brazier_Throne_R",   "pos": b2t(2.5, 63.7, 13.6)},
         {"id": "Forge_Fire",         "pos": b2t(14.0, -7.2, 4.3)},
